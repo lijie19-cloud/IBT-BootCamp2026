@@ -1,0 +1,55 @@
+[
+  {
+    "id": 1001,
+    "customerName": "Almaz Bekele",
+    "area": "Bole",
+    "status": "PENDING",
+    "dishes": [
+      {
+        "name": "Doro Wat",
+        "priceSantim": 32000
+      }
+    ],
+    "totalSantim": 32000
+  },
+  {
+    "id": 1002,
+    "customerName": "Abebe Kebede",
+    "area": "Kazanchis",
+    "status": "PREPARING",
+    "telebirrPhone": "0912345678",
+    "dishes": [
+      {
+        "name": "Shiro",
+        "priceSantim": 18000
+      }
+    ],
+    "totalSantim": 18000
+  },
+  {
+    "id": 1003,
+    "customerName": "Hana Tesfaye",
+    "area": "Piassa",
+    "status": "ON_THE_WAY",
+    "dishes": [
+      {
+        "name": "Kitfo",
+        "priceSantim": 45000
+      }
+    ],
+    "totalSantim": 45000
+  },
+  {
+    "id": 1004,
+    "customerName": "Meron Tadesse",
+    "area": "Megenagna",
+    "status": "DELIVERED",
+    "dishes": [
+      {
+        "name": "Tibs",
+        "priceSantim": 60000
+      }
+    ],
+    "totalSantim": 60000
+  }
+]
