@@ -9,7 +9,9 @@ export class InMemoryOrderRepository implements OrderRepository {
   private readonly orders: Map<number, Order>;
 
   constructor(orders: readonly Order[] = []) {
-    this.orders = new Map(orders.map((order) => [order.id, order]));
+    this.orders = new Map<number, Order>(
+      orders.map((order): [number, Order] => [order.id, order]),
+    );
   }
 
   byId(id: number): Order | undefined {

@@ -1,6 +1,6 @@
 import { OrderNotFoundError } from "./order.errors";
 import type { OrderRepository } from "./order.repository";
-import { DELIVERY_AREAS, type Area, type Order } from "./order.types";
+import type { Area, Order } from "./order.types";
 
 export class OrderService {
   constructor(private readonly repository: OrderRepository) {}
@@ -32,5 +32,3 @@ export class OrderService {
     return this.repository.all().map((order) => order[key]);
   }
 }
-
-export { DELIVERY_AREAS };
