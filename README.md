@@ -1,16 +1,17 @@
-# Day 52: Strict TypeScript orders
+# Day 53: Strict TypeScript orders
 
-The completed implementation is `order.ts` in this folder. The sample data in
-`starter/sample-orders.json` uses prices and totals in santim.
+The orders module lives in `src/orders/`; `main.ts` imports it through the
+`src/orders` barrel. The scratch data uses prices and totals in santim.
 
-From the Day52 directory, run the requested watch command:
+Run the strict TypeScript compiler in watch mode from this directory:
 
 ```sh
-tsc --watch order.ts
+tsc --watch
 ```
 
-To check the file with the strict settings in the provided config:
+The root config extends the provided strict config in `starter/tsconfig.json`.
+For a one-time check, run:
 
 ```sh
-tsc --noEmit --project starter/tsconfig.json
+tsc --noEmit
 ```
