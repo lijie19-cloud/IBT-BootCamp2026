@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ORD-1001",
+    "customerName": "Mekdes Alemu",
+    "area": "Bole",
+    "status": "pending",
+    "dishes": [
+      { "name": "Doro wot", "price": 28500 },
+      { "name": "Injera", "price": 3500 }
+    ],
+    "teleBirrPhone": "+251911234567",
+    "total": 32000
+  },
+  {
+    "id": "ORD-1002",
+    "customerName": "Dawit Bekele",
+    "area": "Yeka",
+    "status": "confirmed",
+    "dishes": [{ "name": "Kitfo", "price": 42000 }],
+    "total": 42000
+  },
+  {
+    "id": "ORD-1003",
+    "customerName": "Hana Tesfaye",
+    "area": "Kirkos",
+    "status": "preparing",
+    "dishes": [
+      { "name": "Vegetable combo", "price": 26000 },
+      { "name": "Shiro", "price": 14500 }
+    ],
+    "teleBirrPhone": "+251922345678",
+    "total": 40500
+  },
+  {
+    "id": "ORD-1004",
+    "customerName": "Sami Girma",
+    "area": "Arada",
+    "status": "out-for-delivery",
+    "dishes": [{ "name": "Tibs", "price": 56000 }],
+    "total": 56000
+  }
+]
