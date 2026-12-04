@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:3000/api
+
+### List the seeded orders
+GET {{baseUrl}}/orders
+
+### Find a seeded order
+GET {{baseUrl}}/orders/1001
+
+### Create an order; unknown fields are removed
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "customer": "Tigist Kebede",
+  "area": "Bole",
+  "totalSantim": 32000,
+  "teleBirrPhone": "+251911234567",
+  "unexpectedField": "this is stripped"
+}

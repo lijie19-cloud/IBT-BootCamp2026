@@ -1,17 +1,23 @@
-# Day 53: Strict TypeScript orders
+# Day 54: Orders API in Nest
 
-The orders module lives in `src/orders/`; `main.ts` imports it through the
-`src/orders` barrel. The scratch data uses prices and totals in santim.
+The Day 53 `OrderService` and order types are in `src/orders/`. The Nest module
+provides the in-memory repository using the `ORDER_REPOSITORY` token and serves
+the seeded orders at `/api/orders`.
 
-Run the strict TypeScript compiler in watch mode from this directory:
+Install dependencies and run the API:
 
 ```sh
-tsc --watch
+npm install
+npm run start:dev
 ```
 
-The root config extends the provided strict config in `starter/tsconfig.json`.
-For a one-time check, run:
+Use `src/orders/requests.http` for the list, find, and create requests. The
+global validation pipe rejects invalid DTO values and strips unknown fields.
+
+Nest CLI generators for these files:
 
 ```sh
-tsc --noEmit
+npx nest g module orders
+npx nest g controller orders
+npx nest g service orders
 ```

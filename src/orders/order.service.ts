@@ -1,9 +1,12 @@
 import { OrderNotFoundError } from "./order.errors";
+import { Inject, Injectable } from "@nestjs/common";
 import type { OrderRepository } from "./order.repository";
+import { ORDER_REPOSITORY } from "./order.token";
 import type { Area, Order } from "./order.types";
 
+@Injectable()
 export class OrderService {
-  constructor(private readonly repository: OrderRepository) {}
+  constructor(@Inject(ORDER_REPOSITORY) private readonly repository: OrderRepository) {}
 
   find(id: number): Order {
     const order = this.repository.byId(id);
@@ -11,6 +14,14 @@ export class OrderService {
       throw new OrderNotFoundError(id);
     }
     return order;
+  }
+
+  all(): Order[] {
+    return this.repository.all();
+  }
+
+  create(order: Omit<Order, "id" | "status" | "dishes">): Order {
+    return this.repository.create(order);
   }
 
   feesByArea(): Record<Area, number> {
