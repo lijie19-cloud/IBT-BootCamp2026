@@ -1,0 +1,30 @@
+@host = http://localhost:3000/api
+
+### 1. Get all eight dishes
+GET {{host}}/dishes
+
+### 2. Get a dish by ID
+GET {{host}}/dishes/1
+
+### 3. Filter dishes by restaurant ID
+GET {{host}}/dishes?restaurantId=1
+
+### 4. Create a new dish
+POST {{host}}/dishes
+Content-Type: application/json
+
+{
+  "name": "Special Kitfo",
+  "priceSantim": 75000,
+  "restaurantId": 1
+}
+
+### 5. Reject dish with a nonexistent restaurant
+POST {{host}}/dishes
+Content-Type: application/json
+
+{
+  "name": "Doro Wat",
+  "priceSantim": 45000,
+  "restaurantId": 999
+}

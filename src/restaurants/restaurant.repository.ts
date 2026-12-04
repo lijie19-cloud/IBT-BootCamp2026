@@ -1,0 +1,24 @@
+import { Restaurant } from './restaurant.types.js';
+import { RESTAURANTS } from './restaurants.seed.js';
+
+export const RESTAURANT_REPOSITORY = Symbol('RESTAURANT_REPOSITORY');
+
+export interface RestaurantRepository {
+  all(): Restaurant[];
+
+  byId(id: number): Restaurant | undefined;
+}
+
+export class InMemoryRestaurantRepository implements RestaurantRepository {
+  private readonly rows = new Map<number, Restaurant>(
+    RESTAURANTS.map((restaurant) => [restaurant.id, restaurant]),
+  );
+
+  all(): Restaurant[] {
+    return [...this.rows.values()];
+  }
+
+  byId(id: number): Restaurant | undefined {
+    return this.rows.get(id);
+  }
+}
