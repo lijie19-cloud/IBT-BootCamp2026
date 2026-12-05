@@ -1,0 +1,42 @@
+@host = http://localhost:3000/api
+
+### 1. List orders (Page<Order>)
+GET {{host}}/orders
+
+### 2. List five orders
+GET {{host}}/orders?limit=5
+
+### 3. Reject a limit above the maximum
+GET {{host}}/orders?limit=999
+
+### 4. Filter orders by status
+GET {{host}}/orders?status=PENDING
+
+### 5. Filter orders by area
+GET {{host}}/orders?area=Bole
+
+### 6. Paginate and sort descending
+GET {{host}}/orders?limit=3&offset=2&sort=desc
+
+### 7. List pending orders (Page<Order>)
+GET {{host}}/orders/pending
+
+### 8. Get an order by ID
+GET {{host}}/orders/1
+
+### 9. List orders for an existing restaurant (Page<Order>)
+GET {{host}}/restaurants/1/orders
+
+### 10. Missing restaurant returns 404
+GET {{host}}/restaurants/99/orders
+
+### 11. Change an order status
+PATCH {{host}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "CONFIRMED"
+}
+
+### 12. Delete an order (204, empty response body)
+DELETE {{host}}/orders/14

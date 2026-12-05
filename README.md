@@ -1,94 +1,50 @@
-# Addis Eats API – Day 55
+# Addis Eats API - Day 56
 
-A NestJS REST API exercise implementing the Dishes resource using TypeScript, dependency injection, the repository pattern, DTO validation, and in-memory storage.
-
-## Features
-
-- Retrieve all dishes.
-- Retrieve a dish by ID.
-- Filter dishes by restaurant ID.
-- Create dishes using DTO validation.
-- Validate restaurant existence before creation.
-- Return 404 for missing dishes and restaurants.
-- Store prices as integer santim values.
-- Use repository interfaces and dependency injection.
-
-## Technology
-
-- Node.js
-- NestJS
-- TypeScript
-- class-validator
-- class-transformer
-
-## Installation
-
-```bash
-npm install
-npm install class-validator class-transformer
-```
+A NestJS REST API exercise for restaurants, dishes, and orders, using DTO validation, dependency injection, and in-memory repositories.
 
 ## Run
 
 ```bash
+npm install
 npm run start:dev
 ```
 
-API base URL:
+The API base URL is `http://localhost:3000/api`.
 
-`http://localhost:3000/api`
+## Orders endpoints
 
-## Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/orders` | List orders with optional `status` and `area` filters, pagination, and sorting |
+| GET | `/api/orders/pending` | List pending orders |
+| GET | `/api/orders/:id` | Get one order |
+| GET | `/api/restaurants/:id/orders` | List a restaurant's orders (404 if the restaurant is missing) |
+| PATCH | `/api/orders/:id/status` | Update an order status |
+| DELETE | `/api/orders/:id` | Delete an order; returns 204 with an empty body |
 
-| Method | Endpoint                   | Description          |
-| ------ | -------------------------- | -------------------- |
-| GET    | /api/dishes                | Get all dishes       |
-| GET    | /api/dishes/:id            | Get dish by ID       |
-| GET    | /api/dishes?restaurantId=1 | Filter by restaurant |
-| POST   | /api/dishes                | Create a dish        |
+`FindOrdersQuery` defaults to `limit=10`, `offset=0`, and `sort=asc`. The maximum limit is 100. Sort is by order ID and accepts `asc` or `desc`. Valid statuses are `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, and `DELIVERED`.
 
-## HTTP Status Codes
+## Collection response shape
 
-- 200: Successful GET.
-- 201: Dish created.
-- 400: Invalid request.
-- 404: Dish or restaurant not found.
-- 500: Unexpected server error.
+Every collection endpoint returns a `Page<T>` envelope rather than a bare array. The `data` field contains the current page; `total` is the number of records after filtering and before pagination; `limit` and `offset` describe the requested page.
 
-## Price Format
+```json
+{
+  "data": [],
+  "total": 14,
+  "limit": 10,
+  "offset": 0
+}
+```
 
-Prices are stored as integer santim values.
+## Storage and errors
 
-Example: 45000 santim = 450 ETB.
+Orders are seeded in memory and reset when the app restarts. Missing orders and restaurants return 404. Invalid query and body values return 400.
 
-## Storage
+## Exercise acceptance criteria
 
-This exercise uses in-memory repositories. Data is reset when the application restarts.
-
-## Validation
-
-The CreateDishDto validates:
-
-- Required dish name.
-- Integer priceSantim of at least 1.
-- Required integer restaurantId of at least 1.
-
-## Architecture
-
-Controller → Service → Repository Interface → In-memory Repository.
-
-The service does not depend on NestJS HTTP classes.
-
-## Run the tests
-
-Open `requests.http` in VS Code and execute all five requests.
-
-## Acceptance Criteria
-
-- [ ] All five HTTP requests work.
-- [ ] Eight dishes are seeded.
-- [ ] Missing dishes return 404.
-- [ ] Missing restaurants are rejected.
-- [ ] No explicit `any`.
-- [ ] TypeScript strict compilation succeeds.
-- [ ] Service has no `@nestjs/common` imports.
+- [x] The static `/orders/pending` route is declared before `/orders/:id`.
+- [x] `limit` is validated with a maximum of 100.
+- [x] A missing restaurant is validated before its orders are listed.
+- [x] Delete returns 204 with no response body.
+- [x] Every collection endpoint returns `Page<T>`.
