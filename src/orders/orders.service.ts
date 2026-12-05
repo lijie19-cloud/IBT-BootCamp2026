@@ -1,6 +1,6 @@
 import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 import { OrderRepository } from './order.repository.js';
-import { Order, OrderStatus } from './order.types.js';
+import { Order } from './order.types.js';
 import { Page } from './page.js';
 import { FindOrdersQuery } from './dto/find-orders-query.dto.js';
 import { UpdateStatusDto } from './dto/update-status.dto.js';
@@ -12,7 +12,7 @@ export class OrdersService {
     private readonly restaurantRepository: RestaurantRepository,
   ) {}
 
-  findAll(query: FindOrdersQuery, restaurantId?: number, status?: OrderStatus): Page<Order> {
+  findAll(query: FindOrdersQuery, restaurantId?: number): Page<Order> {
     if (restaurantId !== undefined && !this.restaurantRepository.byId(restaurantId)) {
       throw new RestaurantNotFoundForOrdersError(restaurantId);
     }
@@ -21,11 +21,19 @@ export class OrdersService {
       ? this.orderRepository.all()
       : this.orderRepository.byRestaurantId(restaurantId);
     const filtered = rows.filter((order) =>
-      (status === undefined || order.status === status) &&
-      (query.status === undefined || order.status === query.status) &&
-      (query.area === undefined || order.area.toLowerCase() === query.area.toLowerCase()),
+      (query.status === undefined || query.status.includes(order.status)) &&
+      (query.area === undefined || query.area.some((area) => order.area.toLowerCase() === area.toLowerCase())),
     );
-    filtered.sort((a, b) => (a.id - b.id) * (query.sort === 'asc' ? 1 : -1));
+    const descending = query.sort.startsWith('-');
+    const field = (descending ? query.sort.slice(1) : query.sort) as 'id' | 'totalSantim' | 'restaurantId' | 'status' | 'area';
+    filtered.sort((a, b) => {
+      const left = a[field];
+      const right = b[field];
+      const comparison = typeof left === 'string' && typeof right === 'string'
+        ? left.localeCompare(right)
+        : Number(left) - Number(right);
+      return comparison * (descending ? -1 : 1);
+    });
 
     return {
       data: filtered.slice(query.offset, query.offset + query.limit),
@@ -33,10 +41,6 @@ export class OrdersService {
       limit: query.limit,
       offset: query.offset,
     };
-  }
-
-  findPending(query: FindOrdersQuery): Page<Order> {
-    return this.findAll(query, undefined, 'PENDING');
   }
 
   findOne(id: number): Order {
@@ -51,7 +55,6 @@ export class OrdersService {
   }
 
   remove(id: number): void {
-    this.findOne(id);
     this.orderRepository.remove(id);
   }
 }

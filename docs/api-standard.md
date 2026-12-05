@@ -1,0 +1,56 @@
+# Addis Eats API Standard
+
+## Naming
+
+- Use lowercase plural nouns for collection resources and their singular identifiers: `/dishes`, `/orders`, `/orders/:id`.
+- Use lowercase path segments; separate multiple words with hyphens.
+- Keep resource paths noun-based; do not use operation verbs such as `get`, `create`, or `delete`.
+- Use a collection noun for a resource family and an identifier for one member.
+- Nest a resource only when its parent scopes the collection: `/restaurants/:id/orders`.
+- Use query parameters for collection filters; do not encode a changing state such as `pending` as a path segment.
+- Do not put verbs or field names in action paths. Update an order representation with `PATCH /orders/:id`.
+- Use camelCase for JSON and query field names, matching the TypeScript representation (`restaurantId`, `totalSantim`).
+- Identifiers are path segments; filters and representation controls are query parameters.
+- Use the same resource noun consistently across GET, POST, PATCH, and DELETE operations.
+
+## Versioning
+
+URI versioning is enabled with default version `1`. The global `/api` prefix is followed by `/v1`, so clients use `/api/v1/...`. Unversioned resource paths are not supported and return 404.
+
+## Methods
+
+| Method | Meaning |
+| --- | --- |
+| GET | Read a collection or one resource; no state change |
+| POST | Create a resource in a collection |
+| PATCH | Partially update the resource identified by the path |
+| DELETE | Remove the identified resource; repeating the request has the same result |
+
+Every successful create returns 201 and a `Location` header with the created resource URI. A successful delete returns 204 with no body, including when the resource was already absent.
+
+## Response shapes
+
+- Single-resource GET and POST return one JSON object.
+- Restaurant collection and dish collection GETs return JSON arrays. Dish collection fields can be projected with `fields`.
+- Order collection GETs return a page envelope: `{ "data": [], "total": 14, "limit": 10, "offset": 0 }`. `total` is calculated after filters and before pagination.
+- PATCH returns the updated order object.
+- 204 responses have an empty body.
+
+## Query controls
+
+The reserved query names are `fields`, `sort`, `limit`, and `offset`. Resource filters use other names, including `status`, `area`, and `restaurantId`; unknown names are rejected.
+
+- `sort=field` sorts ascending; `sort=-field` sorts descending. Orders support `id`, `totalSantim`, `restaurantId`, `status`, and `area`.
+- Multi-value filters use one comma-separated parameter, for example `status=PENDING,READY` and `area=Bole,Piassa`. Matching any supplied value includes a record.
+- Order pagination defaults to `limit=10` and `offset=0`; `limit` must be from 1 through 100 and `offset` must be non-negative.
+- `fields` is supported on `GET /api/v1/dishes`; accepted fields are `id`, `name`, `priceSantim`, and `restaurantId`. For example, `?fields=id,name` omits the other properties.
+
+## Status codes
+
+| Code | Use |
+| --- | --- |
+| 200 | Successful GET or PATCH |
+| 201 | Resource created by POST; includes `Location` |
+| 204 | Resource deleted; empty response body; repeated DELETE is also 204 |
+| 400 | Invalid body, unknown query name, or invalid query value |
+| 404 | Unknown resource or unsupported/unversioned URI |

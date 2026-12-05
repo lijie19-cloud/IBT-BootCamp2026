@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RestaurantsController } from './restaurants.controller.js';
 
 import {
   RESTAURANT_REPOSITORY,
@@ -6,6 +7,7 @@ import {
 } from './restaurant.repository.js';
 
 @Module({
+  controllers: [RestaurantsController],
   providers: [
     {
       provide: RESTAURANT_REPOSITORY,

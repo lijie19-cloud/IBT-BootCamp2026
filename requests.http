@@ -1,4 +1,4 @@
-@host = http://localhost:3000/api
+@host = http://localhost:3000/api/v1
 
 ### 1. Get all eight dishes
 GET {{host}}/dishes
@@ -9,7 +9,10 @@ GET {{host}}/dishes/1
 ### 3. Filter dishes by restaurant ID
 GET {{host}}/dishes?restaurantId=1
 
-### 4. Create a new dish
+### 4. Project selected fields from each dish
+GET {{host}}/dishes?fields=id,name
+
+### 5. Create a new dish (inspect the Location response header)
 POST {{host}}/dishes
 Content-Type: application/json
 
@@ -19,7 +22,7 @@ Content-Type: application/json
   "restaurantId": 1
 }
 
-### 5. Reject dish with a nonexistent restaurant
+### 6. Reject dish with a nonexistent restaurant
 POST {{host}}/dishes
 Content-Type: application/json
 

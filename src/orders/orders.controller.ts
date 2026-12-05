@@ -14,17 +14,12 @@ export class OrdersController {
     return this.ordersService.findAll(query);
   }
 
-  @Get('orders/pending')
-  findPending(@Query() query: FindOrdersQuery) {
-    return this.ordersService.findPending(query);
-  }
-
   @Get('restaurants/:id/orders')
   findForRestaurant(@Param('id', ParseIntPipe) id: number, @Query() query: FindOrdersQuery) {
     return this.ordersService.findAll(query, id);
   }
 
-  @Patch('orders/:id/status')
+  @Patch('orders/:id')
   updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateStatusDto) {
     return this.ordersService.updateStatus(id, dto);
   }

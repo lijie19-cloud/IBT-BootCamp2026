@@ -1,16 +1,25 @@
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { ORDER_STATUSES } from '../order.types.js';
 import type { OrderStatus } from '../order.types.js';
 
+const splitValues = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.split(',').map((item) => item.trim()).filter(Boolean) : value;
+
 export class FindOrdersQuery {
   @IsOptional()
-  @IsIn(ORDER_STATUSES)
-  status?: OrderStatus;
+  @Transform(splitValues)
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(ORDER_STATUSES, { each: true })
+  status?: OrderStatus[];
 
   @IsOptional()
-  @IsString()
-  area?: string;
+  @Transform(splitValues)
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  area?: string[];
 
   @Type(() => Number)
   @IsInt()
@@ -24,7 +33,6 @@ export class FindOrdersQuery {
   offset = 0;
 
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.toLowerCase() : value)
-  @IsIn(['asc', 'desc'])
-  sort: 'asc' | 'desc' = 'asc';
+  @IsIn(['id', '-id', 'totalSantim', '-totalSantim', 'restaurantId', '-restaurantId', 'status', '-status', 'area', '-area'])
+  sort: string = 'id';
 }

@@ -1,4 +1,4 @@
-@host = http://localhost:3000/api
+@host = http://localhost:3000/api/v1
 
 ### 1. List orders (Page<Order>)
 GET {{host}}/orders
@@ -13,13 +13,13 @@ GET {{host}}/orders?limit=999
 GET {{host}}/orders?status=PENDING
 
 ### 5. Filter orders by area
-GET {{host}}/orders?area=Bole
+GET {{host}}/orders?area=Bole,Piassa
 
-### 6. Paginate and sort descending
-GET {{host}}/orders?limit=3&offset=2&sort=desc
+### 6. Paginate and sort by total descending
+GET {{host}}/orders?limit=3&offset=2&sort=-totalSantim
 
 ### 7. List pending orders (Page<Order>)
-GET {{host}}/orders/pending
+GET {{host}}/orders?status=PENDING
 
 ### 8. Get an order by ID
 GET {{host}}/orders/1
@@ -31,7 +31,7 @@ GET {{host}}/restaurants/1/orders
 GET {{host}}/restaurants/99/orders
 
 ### 11. Change an order status
-PATCH {{host}}/orders/1/status
+PATCH {{host}}/orders/1
 Content-Type: application/json
 
 {

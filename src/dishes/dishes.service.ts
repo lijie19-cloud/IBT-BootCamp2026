@@ -4,6 +4,7 @@ import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 
 import { Dish } from './dish.types.js';
 import { CreateDishDto } from './dto/create-dish.dto.js';
+import { FindDishesQuery } from './dto/find-dishes-query.dto.js';
 
 import {
   DishNotFoundError,
@@ -16,12 +17,12 @@ export class DishesService {
     private readonly restaurantRepository: RestaurantRepository,
   ) {}
 
-  findAll(restaurantId?: number): Dish[] {
-    if (restaurantId !== undefined) {
-      return this.dishRepository.byRestaurantId(restaurantId);
-    }
-
-    return this.dishRepository.all();
+  findAll(query: FindDishesQuery): Partial<Dish>[] {
+    const rows = query.restaurantId === undefined
+      ? this.dishRepository.all()
+      : this.dishRepository.all().filter((dish) => query.restaurantId!.includes(dish.restaurantId));
+    if (!query.fields) return rows;
+    return rows.map((dish) => Object.fromEntries(query.fields!.map((field) => [field, dish[field as keyof Dish]])) as Partial<Dish>);
   }
 
   findOne(id: number): Dish {

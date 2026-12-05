@@ -1,4 +1,4 @@
-# Addis Eats API - Day 56
+# Addis Eats API - Day 57
 
 A NestJS REST API exercise for restaurants, dishes, and orders, using DTO validation, dependency injection, and in-memory repositories.
 
@@ -9,20 +9,22 @@ npm install
 npm run start:dev
 ```
 
-The API base URL is `http://localhost:3000/api`.
+The API base URL is `http://localhost:3000/api/v1`. See [docs/api-standard.md](docs/api-standard.md) for the design standard and [docs/api-route-audit.md](docs/api-route-audit.md) for the route audit.
 
 ## Orders endpoints
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | `/api/orders` | List orders with optional `status` and `area` filters, pagination, and sorting |
-| GET | `/api/orders/pending` | List pending orders |
-| GET | `/api/orders/:id` | Get one order |
-| GET | `/api/restaurants/:id/orders` | List a restaurant's orders (404 if the restaurant is missing) |
-| PATCH | `/api/orders/:id/status` | Update an order status |
-| DELETE | `/api/orders/:id` | Delete an order; returns 204 with an empty body |
+| GET | `/api/v1/restaurants` | List restaurants |
+| GET | `/api/v1/dishes` | List dishes; supports field projection and restaurant filtering |
+| POST | `/api/v1/dishes` | Create a dish; returns `Location` |
+| GET | `/api/v1/orders` | List orders with filters, pagination, and sorting |
+| GET | `/api/v1/orders/:id` | Get one order |
+| GET | `/api/v1/restaurants/:id/orders` | List a restaurant's orders (404 if the restaurant is missing) |
+| PATCH | `/api/v1/orders/:id` | Update order fields, including status |
+| DELETE | `/api/v1/orders/:id` | Delete an order idempotently; returns 204 |
 
-`FindOrdersQuery` defaults to `limit=10`, `offset=0`, and `sort=asc`. The maximum limit is 100. Sort is by order ID and accepts `asc` or `desc`. Valid statuses are `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, and `DELIVERED`.
+Order queries default to `limit=10`, `offset=0`, and ascending `id`; the maximum limit is 100. Use `sort=-totalSantim` for descending order. Filters accept comma-separated values.
 
 ## Collection response shape
 
@@ -43,8 +45,9 @@ Orders are seeded in memory and reset when the app restarts. Missing orders and 
 
 ## Exercise acceptance criteria
 
-- [x] The static `/orders/pending` route is declared before `/orders/:id`.
-- [x] `limit` is validated with a maximum of 100.
-- [x] A missing restaurant is validated before its orders are listed.
-- [x] Delete returns 204 with no response body.
-- [x] Every collection endpoint returns `Page<T>`.
+- [x] URI versioning uses default version `1`; resource paths without `/v1` return 404.
+- [x] POST returns 201 and a `Location` header.
+- [x] DELETE returns 204 on repeated calls.
+- [x] Sorting uses `sort=-field`; multi-value filters use comma-separated values.
+- [x] `GET /api/v1/dishes?fields=id,name` returns fewer properties than the default collection response.
+- [x] Naming and response conventions are documented in `docs/api-standard.md`.
