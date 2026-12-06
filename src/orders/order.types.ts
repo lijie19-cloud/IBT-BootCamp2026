@@ -3,6 +3,7 @@ export const ORDER_STATUSES = [
   'CONFIRMED',
   'PREPARING',
   'READY',
+  'CANCELLED',
   'DELIVERED',
 ] as const;
 

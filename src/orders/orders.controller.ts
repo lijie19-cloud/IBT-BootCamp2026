@@ -1,17 +1,24 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Query, UseFilters } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { OrdersService } from './orders.service.js';
 import { FindOrdersQuery } from './dto/find-orders-query.dto.js';
 import { UpdateStatusDto } from './dto/update-status.dto.js';
-import { OrdersErrorsFilter } from './orders-errors.filter.js';
+import { CreateOrderDto } from './dto/create-order.dto.js';
 
 @Controller()
-@UseFilters(OrdersErrorsFilter)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Get('orders')
   findAll(@Query() query: FindOrdersQuery) {
     return this.ordersService.findAll(query);
+  }
+
+  @Post('orders')
+  create(@Body() dto: CreateOrderDto, @Res({ passthrough: true }) response: Response) {
+    const order = this.ordersService.create(dto);
+    response.location(`/api/v1/orders/${order.id}`);
+    return order;
   }
 
   @Get('restaurants/:id/orders')

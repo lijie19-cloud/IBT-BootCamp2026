@@ -1,4 +1,5 @@
-import { IsInt, IsNotEmpty, IsString, Min, MaxLength } from 'class-validator';
+import { IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
+import { IsSantimAmount } from '../../common/validators/is-santim-amount.decorator.js';
 
 export class CreateDishDto {
   @IsString()
@@ -6,8 +7,7 @@ export class CreateDishDto {
   @MaxLength(80)
   name!: string;
 
-  @IsInt()
-  @Min(1)
+  @IsSantimAmount()
   priceSantim!: number;
 
   @IsInt()

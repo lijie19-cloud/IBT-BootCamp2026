@@ -38,5 +38,6 @@ import {
       inject: [DISH_REPOSITORY, RESTAURANT_REPOSITORY],
     },
   ],
+  exports: [DISH_REPOSITORY],
 })
 export class DishesModule {}

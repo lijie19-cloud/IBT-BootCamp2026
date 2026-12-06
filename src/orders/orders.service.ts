@@ -1,16 +1,69 @@
-import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
-import { OrderRepository } from './order.repository.js';
 import { Order } from './order.types.js';
+import { OrderStatus } from './order.types.js';
 import { Page } from './page.js';
 import { FindOrdersQuery } from './dto/find-orders-query.dto.js';
 import { UpdateStatusDto } from './dto/update-status.dto.js';
-import { OrderNotFoundError, RestaurantNotFoundForOrdersError } from './orders.errors.js';
+import type { CreateOrderDto } from './dto/create-order.dto.js';
+import type { DishRepository } from '../dishes/dish.repository.js';
+import { OrderRepository } from './order.repository.js';
+import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
+import {
+  DishNotFoundForOrderError,
+  DishNotOnRestaurantMenuError,
+  InvalidTransitionError,
+  OrderNotFoundError,
+  RestaurantClosedError,
+  RestaurantNotFoundForOrdersError,
+} from './orders.errors.js';
+
+const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY', 'CANCELLED'],
+  READY: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
 
 export class OrdersService {
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly restaurantRepository: RestaurantRepository,
+    private readonly dishRepository: DishRepository,
   ) {}
+
+  create(dto: CreateOrderDto): Order {
+    // Guard 1: establish that the requested restaurant exists.
+    const restaurant = this.restaurantRepository.byId(dto.restaurantId);
+    if (!restaurant) throw new RestaurantNotFoundForOrdersError(dto.restaurantId);
+
+    // Guard 2: a valid restaurant can still refuse work while it is closed.
+    if (!restaurant.isOpen) throw new RestaurantClosedError(restaurant.id);
+
+    // Guard 3: resolve every dish before checking its restaurant relationship.
+    const dishes = dto.lines.map((line) => {
+      const dish = this.dishRepository.byId(line.dishId);
+      if (!dish) throw new DishNotFoundForOrderError(line.dishId);
+      return dish;
+    });
+    const unrelatedDish = dishes.find((dish) => dish.restaurantId !== restaurant.id);
+    if (unrelatedDish) {
+      throw new DishNotOnRestaurantMenuError(unrelatedDish.id, restaurant.id);
+    }
+
+    // Guard 4: compute the amount from trusted menu prices, then persist.
+    const totalSantim = dto.lines.reduce((total, line, index) =>
+      total + dishes[index]!.priceSantim * line.quantity, 0);
+    const id = Math.max(0, ...this.orderRepository.all().map((order) => order.id)) + 1;
+    return this.orderRepository.save({
+      id,
+      restaurantId: restaurant.id,
+      customerName: dto.customerName,
+      area: dto.area,
+      status: 'PENDING',
+      totalSantim,
+    });
+  }
 
   findAll(query: FindOrdersQuery, restaurantId?: number): Page<Order> {
     if (restaurantId !== undefined && !this.restaurantRepository.byId(restaurantId)) {
@@ -51,6 +104,9 @@ export class OrdersService {
 
   updateStatus(id: number, dto: UpdateStatusDto): Order {
     const order = this.findOne(id);
+    if (!ALLOWED_TRANSITIONS[order.status].includes(dto.status)) {
+      throw new InvalidTransitionError(order.status, dto.status);
+    }
     return this.orderRepository.save({ ...order, status: dto.status });
   }
 

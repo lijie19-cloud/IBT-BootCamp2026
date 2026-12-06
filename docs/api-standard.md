@@ -54,3 +54,30 @@ The reserved query names are `fields`, `sort`, `limit`, and `offset`. Resource f
 | 204 | Resource deleted; empty response body; repeated DELETE is also 204 |
 | 400 | Invalid body, unknown query name, or invalid query value |
 | 404 | Unknown resource or unsupported/unversioned URI |
+| 409 | The resource exists but its current state prevents the requested change |
+| 422 | The request is well-formed, but a requested dish does not belong to the selected restaurant |
+| 500 | Unexpected server failure; the response contains a generic message |
+
+## Error responses
+
+Every error response uses the same five fields, including framework errors and unexpected failures:
+
+```json
+{
+  "statusCode": 400,
+  "message": "Enter a TeleBirr number as 09xxxxxxxx or +2519xxxxxxxx.",
+  "path": "/api/v1/orders",
+  "timestamp": "2026-12-06T10:00:00.000Z",
+  "requestId": "a-request-id"
+}
+```
+
+Validation messages identify the field to correct. Nested order-line errors use dotted paths such as `lines.0.dishId`. The API reuses a non-empty `x-request-id` request header or generates a request ID. Unexpected failures return a generic message; diagnostic details are written to the server log and never included in the response.
+
+## Creating orders
+
+`POST /api/v1/orders` accepts `restaurantId`, `customerName`, a delivery `area`, `teleBirrNumber`, and a non-empty `lines` array. Each line has a `dishId` and quantity from 1 through 20. TeleBirr numbers use `09xxxxxxxx` or `+2519xxxxxxxx`; dish santim prices must be whole numbers from 1 through 10,000,000. Each dish may appear once in `lines`; increase its quantity on that line instead.
+
+The service checks that the restaurant exists, is open, and owns each requested dish before computing `totalSantim` from menu prices and saving the order. Restaurant state conflicts return 409, and a dish belonging to another restaurant returns 422. The client cannot supply `totalSantim`. Duplicate dish IDs are a cross-field list rule attached to `lines`, because the client can fix the repeated entries in one place by combining their quantities.
+
+Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `READY` or `CANCELLED`; and `READY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409.

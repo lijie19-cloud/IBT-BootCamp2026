@@ -23,6 +23,6 @@ export const RESTAURANTS: Restaurant[] = [
     id: 4,
     name: 'Four Sisters Restaurant',
     area: 'Megenagna',
-    isOpen: true,
+    isOpen: false,
   },
 ];
