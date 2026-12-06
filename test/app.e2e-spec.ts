@@ -155,7 +155,7 @@ describe('AppController (e2e)', () => {
       .expect(400);
 
     expect(response.body.message).toContain('priceSantim');
-    expect(response.body.message).toContain('whole amount from 1 to 10,000,000 santim');
+    expect(response.body.message).toContain('a whole amount from 1 to 10,000,000 santim');
   });
 
   it('returns a generic five-field 500 response for an unexpected error', async () => {

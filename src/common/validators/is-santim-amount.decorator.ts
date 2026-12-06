@@ -9,7 +9,7 @@ export function IsSantimAmount(options?: ValidationOptions): PropertyDecorator {
       target: target.constructor,
       propertyName: propertyName.toString(),
       options: {
-        message: 'Enter a whole amount from 1 to 10,000,000 santim.',
+        message: '$property must be a whole amount from 1 to 10,000,000 santim.',
         ...options,
       },
       validator: {

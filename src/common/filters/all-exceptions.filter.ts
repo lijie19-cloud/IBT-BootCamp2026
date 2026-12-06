@@ -23,15 +23,15 @@ import {
 
 type Translation = { statusCode: number; message: string };
 
-const DOMAIN_ERRORS = new Map<string, (error: Error) => Translation>([
-  ['DishNotFoundError', (error) => ({ statusCode: 404, message: error.message })],
-  ['RestaurantNotFoundForDishError', (error) => ({ statusCode: 404, message: error.message })],
-  ['DishNotFoundForOrderError', (error) => ({ statusCode: 404, message: error.message })],
-  ['OrderNotFoundError', (error) => ({ statusCode: 404, message: error.message })],
-  ['RestaurantNotFoundForOrdersError', (error) => ({ statusCode: 404, message: error.message })],
-  ['RestaurantClosedError', (error) => ({ statusCode: 409, message: error.message })],
-  ['InvalidTransitionError', (error) => ({ statusCode: 409, message: error.message })],
-  ['DishNotOnRestaurantMenuError', (error) => ({ statusCode: 422, message: error.message })],
+const DOMAIN_ERRORS = new Map<Function, (error: Error) => Translation>([
+  [DishNotFoundError, (error) => ({ statusCode: 404, message: error.message })],
+  [RestaurantNotFoundForDishError, (error) => ({ statusCode: 404, message: error.message })],
+  [DishNotFoundForOrderError, (error) => ({ statusCode: 404, message: error.message })],
+  [OrderNotFoundError, (error) => ({ statusCode: 404, message: error.message })],
+  [RestaurantNotFoundForOrdersError, (error) => ({ statusCode: 404, message: error.message })],
+  [RestaurantClosedError, (error) => ({ statusCode: 409, message: error.message })],
+  [InvalidTransitionError, (error) => ({ statusCode: 409, message: error.message })],
+  [DishNotOnRestaurantMenuError, (error) => ({ statusCode: 422, message: error.message })],
 ]);
 
 @Catch()
@@ -83,7 +83,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     if (exception instanceof Error) {
-      const translateDomainError = DOMAIN_ERRORS.get(exception.name);
+      const translateDomainError = DOMAIN_ERRORS.get(exception.constructor);
       if (translateDomainError) return translateDomainError(exception);
     }
 
