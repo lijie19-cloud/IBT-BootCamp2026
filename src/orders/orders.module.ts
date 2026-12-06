@@ -7,6 +7,7 @@ import { ORDER_REPOSITORY, OrderRepository } from './order.repository.js';
 import { InMemoryOrderRepository } from './orders.repository.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
+import { PinoLogger } from 'nestjs-pino';
 
 @Module({
   imports: [RestaurantsModule, DishesModule],
@@ -15,9 +16,9 @@ import { OrdersService } from './orders.service.js';
     { provide: ORDER_REPOSITORY, useClass: InMemoryOrderRepository },
     {
       provide: OrdersService,
-      useFactory: (orders: OrderRepository, restaurants: RestaurantRepository, dishes: DishRepository) =>
-        new OrdersService(orders, restaurants, dishes),
-      inject: [ORDER_REPOSITORY, RESTAURANT_REPOSITORY, DISH_REPOSITORY],
+      useFactory: (orders: OrderRepository, restaurants: RestaurantRepository, dishes: DishRepository, logger: PinoLogger) =>
+        new OrdersService(orders, restaurants, dishes, logger),
+      inject: [ORDER_REPOSITORY, RESTAURANT_REPOSITORY, DISH_REPOSITORY, PinoLogger],
     },
   ],
 })

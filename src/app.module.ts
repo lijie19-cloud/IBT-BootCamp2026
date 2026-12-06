@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { loggerModule } from './common/logging/logger.config.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -14,7 +15,7 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor.js
 import { ParseAreaPipe } from './common/pipes/parse-area.pipe.js';
 
 @Module({
-  imports: [RestaurantsModule, DishesModule, OrdersModule],
+  imports: [loggerModule, RestaurantsModule, DishesModule, OrdersModule],
   controllers: [AppController],
   providers: [
     AppService,

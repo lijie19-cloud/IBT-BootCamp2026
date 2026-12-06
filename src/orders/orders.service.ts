@@ -7,6 +7,8 @@ import type { CreateOrderDto } from './dto/create-order.dto.js';
 import type { DishRepository } from '../dishes/dish.repository.js';
 import { OrderRepository } from './order.repository.js';
 import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
+import { PinoLogger } from 'nestjs-pino';
+import { requestContext } from '../common/middleware/request-id.middleware.js';
 import {
   DishNotFoundForOrderError,
   DishNotOnRestaurantMenuError,
@@ -30,6 +32,7 @@ export class OrdersService {
     private readonly orderRepository: OrderRepository,
     private readonly restaurantRepository: RestaurantRepository,
     private readonly dishRepository: DishRepository,
+    private readonly logger: PinoLogger,
   ) {}
 
   create(dto: CreateOrderDto): Order {
@@ -55,7 +58,7 @@ export class OrdersService {
     const totalSantim = dto.lines.reduce((total, line, index) =>
       total + dishes[index]!.priceSantim * line.quantity, 0);
     const id = Math.max(0, ...this.orderRepository.all().map((order) => order.id)) + 1;
-    return this.orderRepository.save({
+    const order = this.orderRepository.save({
       id,
       restaurantId: restaurant.id,
       customerName: dto.customerName,
@@ -63,6 +66,8 @@ export class OrdersService {
       status: 'PENDING',
       totalSantim,
     });
+    this.logger.info({ requestId: requestContext.getStore()?.requestId, orderId: order.id }, 'Order created');
+    return order;
   }
 
   findAll(query: FindOrdersQuery, restaurantId?: number): Page<Order> {

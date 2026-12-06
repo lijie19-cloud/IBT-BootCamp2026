@@ -1,16 +1,25 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AppService } from './app.service.js';
 
 @Controller()
+@ApiTags('system')
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
+  @ApiExcludeEndpoint()
   getHello(): string {
     return this.appService.getHello();
   }
 
   @Get('slow')
+  @ApiOperation({ summary: 'Run a deliberately slow service call' })
+  @ApiResponse({ status: 200, description: 'The service delay completed.' })
+  @ApiResponse({ status: 401, description: 'The x-api-key header is missing.' })
+  @ApiResponse({ status: 403, description: 'The API key is invalid.' })
+  @ApiResponse({ status: 408, description: 'The service call exceeded five seconds.' })
+  @ApiResponse({ status: 500, description: 'An unexpected server error occurred.' })
   getSlow(): Promise<string> {
     return this.appService.getSlow();
   }

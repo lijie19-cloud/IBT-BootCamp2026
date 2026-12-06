@@ -3,9 +3,9 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
-  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import { logRejectedRequest } from '../logging/request-log.js';
 import type { TimedRequest } from '../logging/request-log.js';
 
@@ -13,7 +13,9 @@ type ApiRequest = TimedRequest & { user?: { roles: string[] } };
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  private readonly logger = new Logger(ApiKeyGuard.name);
+  constructor(private readonly logger: PinoLogger) {
+    this.logger.setContext(ApiKeyGuard.name);
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<ApiRequest>();

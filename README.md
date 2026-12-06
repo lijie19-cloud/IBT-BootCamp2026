@@ -1,4 +1,4 @@
-# Addis Eats API - Day 58 & 59
+# Addis Eats API - Day 58, 59 & 60
 
 A NestJS REST API exercise for restaurants, dishes, and orders, using DTO validation, dependency injection, in-memory repositories, and a consistent error response contract.
 
@@ -9,6 +9,14 @@ Set `API_KEY` and `STAFF_API_KEY` in the environment before starting the server.
 Every route receives a caller-supplied or generated `x-request-id`. Requests that reach a handler are logged with the handler, outcome, duration, and request id. Requests time out after five seconds. `GET /api/v1/slow` deliberately waits for six seconds by default; set `SLOW_DELAY_MS` to change the service delay. `GET /api/v1/orders/by-area?area=bole` normalizes the area to `Bole` and rejects unsupported values.
 
 See [requests-d59.http](requests-d59.http) for the twelve exercise calls.
+
+## Day 60 logging and API documentation
+
+The application uses Pino JSON logs. `LOG_LEVEL` controls the threshold (defaults to `info`); `pino-pretty` is enabled only when `NODE_ENV=development`. Authorization headers, `x-api-key`, and phone fields are redacted. Request IDs are returned in `x-request-id`, included in request logs, and available to service logs through asynchronous request context.
+
+Swagger UI is available at `/docs` outside production, with its OpenAPI document at `/docs-json`. It documents the twelve public exercise endpoints, the `x-api-key` header scheme, request summaries, and failure responses. The root greeting route is intentionally excluded. When `NODE_ENV=production`, the docs routes are not registered. `openapi.json` is the committed export.
+
+Run `starter/check-logs.sh` to send a sample order containing an Authorization header, API key, and phone number, then verify JSON log lines and redaction. It requires `curl` and Node.js.
 
 ## Run
 
@@ -65,3 +73,6 @@ Every error response has `statusCode`, `message`, `path`, `timestamp`, and `requ
 - [x] Errors use one five-field body, nested order lines are validated, and invalid status transitions return 409.
 - [x] Order totals are computed from the selected restaurant's menu.
 - [x] `starter/run-all.sh` compares twelve bad requests with `starter/expected.md` (requires the API running, `curl`, and `jq`).
+- [x] Structured Pino logging uses `LOG_LEVEL`, request IDs, and redaction for credentials and phone fields.
+- [x] `/docs` documents twelve endpoints with summaries, API-key authentication, and failure responses; it is disabled in production.
+- [x] `openapi.json` is committed.

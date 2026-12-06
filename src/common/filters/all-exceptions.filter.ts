@@ -4,8 +4,8 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
-  Logger,
 } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import {
@@ -36,7 +36,9 @@ const DOMAIN_ERRORS = new Map<Function, (error: Error) => Translation>([
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  private readonly logger = new Logger(AllExceptionsFilter.name);
+  constructor(private readonly logger?: PinoLogger) {
+    this.logger?.setContext(AllExceptionsFilter.name);
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
@@ -50,7 +52,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     response.setHeader('x-request-id', requestId);
 
     if (translated.statusCode >= 500) {
-      this.logger.error(exception instanceof Error ? exception.stack : exception);
+      this.logger?.error({
+        requestId,
+        error: exception instanceof Error ? exception.stack : String(exception),
+      }, 'Unhandled request error');
     }
 
     response.status(translated.statusCode).json({

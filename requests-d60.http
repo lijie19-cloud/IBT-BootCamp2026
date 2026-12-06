@@ -1,0 +1,16 @@
+@baseUrl = http://localhost:3000/api/v1
+@apiKey = {{$dotenv API_KEY}}
+
+### Sensitive fields are redacted from structured request logs
+POST {{baseUrl}}/orders
+Authorization: Bearer auth-check-secret
+x-api-key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "restaurantId": 1,
+  "customerName": "Log Check",
+  "area": "Bole",
+  "teleBirrNumber": "0912345678",
+  "lines": [{ "dishId": 1, "quantity": 1 }]
+}
