@@ -1,0 +1,52 @@
+@baseUrl = http://localhost:3000/api/v1
+@apiKey = {{$dotenv API_KEY}}
+@staffApiKey = {{$dotenv STAFF_API_KEY}}
+
+### 1. Generated request id
+GET {{baseUrl}}/restaurants
+x-api-key: {{apiKey}}
+
+### 2. Preserve caller request id
+GET {{baseUrl}}/restaurants
+x-api-key: {{apiKey}}
+x-request-id: day59-client-001
+
+### 3. Missing API key: 401
+GET {{baseUrl}}/restaurants
+
+### 4. Wrong API key: 403
+GET {{baseUrl}}/restaurants
+x-api-key: incorrect-key
+
+### 5. Regular key is not staff: 403
+DELETE {{baseUrl}}/orders/14
+x-api-key: {{apiKey}}
+
+### 6. Staff key can delete: 204
+DELETE {{baseUrl}}/orders/14
+x-api-key: {{staffApiKey}}
+
+### 7. Area pipe accepts lowercase
+GET {{baseUrl}}/orders/by-area?area=bole
+x-api-key: {{apiKey}}
+
+### 8. Area pipe accepts uppercase
+GET {{baseUrl}}/orders/by-area?area=BOLE
+x-api-key: {{apiKey}}
+
+### 9. Area pipe rejects unsupported areas: 400
+GET {{baseUrl}}/orders/by-area?area=adama
+x-api-key: {{apiKey}}
+
+### 10. Six-second service call times out: 408
+GET {{baseUrl}}/slow
+x-api-key: {{apiKey}}
+
+### 11. Handler failure is logged and has a request id
+GET {{baseUrl}}/orders/999999
+x-api-key: {{apiKey}}
+
+### 12. Successful handler is logged with the supplied id
+GET {{baseUrl}}/orders/1
+x-api-key: {{apiKey}}
+x-request-id: day59-log-check

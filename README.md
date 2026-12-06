@@ -1,6 +1,14 @@
-# Addis Eats API - Day 58
+# Addis Eats API - Day 58 & 59
 
 A NestJS REST API exercise for restaurants, dishes, and orders, using DTO validation, dependency injection, in-memory repositories, and a consistent error response contract.
+
+## Day 59 middleware exercise
+
+Set `API_KEY` and `STAFF_API_KEY` in the environment before starting the server. Send either value in the `x-api-key` header. The regular key can access non-staff routes; the staff key can also delete orders. Missing keys return 401 and invalid keys return 403. Do not commit real keys.
+
+Every route receives a caller-supplied or generated `x-request-id`. Requests that reach a handler are logged with the handler, outcome, duration, and request id. Requests time out after five seconds. `GET /api/v1/slow` deliberately waits for six seconds by default; set `SLOW_DELAY_MS` to change the service delay. `GET /api/v1/orders/by-area?area=bole` normalizes the area to `Bole` and rejects unsupported values.
+
+See [requests-d59.http](requests-d59.http) for the twelve exercise calls.
 
 ## Run
 

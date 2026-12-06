@@ -47,6 +47,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const requestId = typeof requestIdHeader === 'string' && requestIdHeader.trim()
       ? requestIdHeader
       : randomUUID();
+    response.setHeader('x-request-id', requestId);
 
     if (translated.statusCode >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : exception);

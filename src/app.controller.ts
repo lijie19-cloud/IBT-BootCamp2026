@@ -9,4 +9,10 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  @Get('slow')
+  getSlow(): Promise<string> {
+    return this.appService.getSlow();
+  }
+
 }

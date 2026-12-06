@@ -1,5 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import { ParseAreaPipe } from '../common/pipes/parse-area.pipe.js';
+import type { Area } from '../common/pipes/parse-area.pipe.js';
 import { OrdersService } from './orders.service.js';
 import { FindOrdersQuery } from './dto/find-orders-query.dto.js';
 import { UpdateStatusDto } from './dto/update-status.dto.js';
@@ -12,6 +15,11 @@ export class OrdersController {
   @Get('orders')
   findAll(@Query() query: FindOrdersQuery) {
     return this.ordersService.findAll(query);
+  }
+
+  @Get('orders/by-area')
+  findByArea(@Query('area', ParseAreaPipe) area: Area) {
+    return this.ordersService.findAll({ ...new FindOrdersQuery(), area: [area] });
   }
 
   @Post('orders')
@@ -38,6 +46,7 @@ export class OrdersController {
 
   @Delete('orders/:id')
   @HttpCode(204)
+  @Roles('staff')
   remove(@Param('id', ParseIntPipe) id: number): void {
     this.ordersService.remove(id);
   }
