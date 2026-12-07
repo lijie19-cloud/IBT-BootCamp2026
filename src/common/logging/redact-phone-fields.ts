@@ -1,4 +1,4 @@
-const PHONE_FIELD = /(phone|telephone|mobile|telebirr)/i;
+const SENSITIVE_FIELD = /(phone|telephone|mobile|telebirr|password|refresh.?token|passwordHash|refreshHash)/i;
 
 export function redactPhoneFields(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactPhoneFields);
@@ -7,7 +7,7 @@ export function redactPhoneFields(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([key, nestedValue]) => [
       key,
-      PHONE_FIELD.test(key) ? '[REDACTED]' : redactPhoneFields(nestedValue),
+      SENSITIVE_FIELD.test(key) ? '[REDACTED]' : redactPhoneFields(nestedValue),
     ]),
   );
 }

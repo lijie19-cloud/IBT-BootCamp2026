@@ -1,1 +1,818 @@
-{"openapi":"3.0.0","paths":{"/api/v1/slow":{"get":{"operationId":"AppController_getSlow_v1","parameters":[],"responses":{"200":{"description":"The service delay completed."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"408":{"description":"The service call exceeded five seconds."},"500":{"description":"An unexpected server error occurred."}},"summary":"Run a deliberately slow service call","tags":["system"]}},"/api/v1/restaurants":{"get":{"operationId":"RestaurantsController_findAll_v1","parameters":[],"responses":{"200":{"description":"The restaurant collection."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"500":{"description":"An unexpected server error occurred."}},"summary":"List restaurants","tags":["restaurants"]}},"/api/v1/dishes":{"get":{"operationId":"DishesController_findAll_v1","parameters":[{"name":"restaurantId","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"number","minimum":1}}},{"name":"fields","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"string","enum":["id","name","priceSantim","restaurantId"]}}}],"responses":{"200":{"description":"The dish collection."},"400":{"description":"The query parameters are invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"500":{"description":"An unexpected server error occurred."}},"summary":"List dishes with optional filtering and field projection","tags":["dishes"]},"post":{"operationId":"DishesController_create_v1","parameters":[],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateDishDto"}}}},"responses":{"201":{"description":"The dish was created; Location identifies it."},"400":{"description":"The body is invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"The selected restaurant does not exist."},"500":{"description":"An unexpected server error occurred."}},"summary":"Create a dish for an existing restaurant","tags":["dishes"]}},"/api/v1/dishes/{id}":{"get":{"operationId":"DishesController_findOne_v1","parameters":[{"name":"id","required":true,"in":"path","schema":{"type":"number"}}],"responses":{"200":{"description":"The requested dish."},"400":{"description":"The dish ID is not a whole number."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"No dish exists with this ID."},"500":{"description":"An unexpected server error occurred."}},"summary":"Get a dish by ID","tags":["dishes"]}},"/api/v1/orders":{"get":{"operationId":"OrdersController_findAll_v1","parameters":[{"name":"status","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"string","enum":["PENDING","CONFIRMED","PREPARING","READY","CANCELLED","DELIVERED"]}}},{"name":"area","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"string"}}},{"name":"limit","required":true,"in":"query","schema":{"minimum":1,"maximum":100,"default":10,"type":"object"}},{"name":"offset","required":true,"in":"query","schema":{"minimum":0,"default":0,"type":"object"}},{"name":"sort","required":true,"in":"query","schema":{"default":"id","type":"string","enum":["id","-id","totalSantim","-totalSantim","restaurantId","-restaurantId","status","-status","area","-area"]}}],"responses":{"200":{"description":"A page of orders."},"400":{"description":"A filter, limit, offset, or sort value is invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"500":{"description":"An unexpected server error occurred."}},"summary":"List orders with filtering, pagination, and sorting","tags":["orders"]},"post":{"operationId":"OrdersController_create_v1","parameters":[],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateOrderDto"}}}},"responses":{"201":{"description":"The order was created and its total was calculated from menu prices."},"400":{"description":"The request body is invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"The restaurant or one of the dishes does not exist."},"409":{"description":"The restaurant is closed."},"422":{"description":"A selected dish is not on the restaurant menu."},"500":{"description":"An unexpected server error occurred."}},"summary":"Place an order from dishes on a restaurant menu","tags":["orders"]}},"/api/v1/orders/by-area":{"get":{"operationId":"OrdersController_findByArea_v1","parameters":[{"name":"area","required":true,"in":"query","schema":{"type":"string"}}],"responses":{"200":{"description":"A page of matching orders."},"400":{"description":"The area is missing or unsupported."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"500":{"description":"An unexpected server error occurred."}},"summary":"List orders for a supported delivery area","tags":["orders"]}},"/api/v1/restaurants/{id}/orders":{"get":{"operationId":"OrdersController_findForRestaurant_v1","parameters":[{"name":"id","required":true,"in":"path","schema":{"type":"number"}},{"name":"status","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"string","enum":["PENDING","CONFIRMED","PREPARING","READY","CANCELLED","DELIVERED"]}}},{"name":"area","required":false,"in":"query","schema":{"uniqueItems":true,"type":"array","items":{"type":"string"}}},{"name":"limit","required":true,"in":"query","schema":{"minimum":1,"maximum":100,"default":10,"type":"object"}},{"name":"offset","required":true,"in":"query","schema":{"minimum":0,"default":0,"type":"object"}},{"name":"sort","required":true,"in":"query","schema":{"default":"id","type":"string","enum":["id","-id","totalSantim","-totalSantim","restaurantId","-restaurantId","status","-status","area","-area"]}}],"responses":{"200":{"description":"A page of orders belonging to the restaurant."},"400":{"description":"The restaurant ID or query is invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"The restaurant does not exist."},"500":{"description":"An unexpected server error occurred."}},"summary":"List orders for a restaurant","tags":["orders"]}},"/api/v1/orders/{id}":{"patch":{"operationId":"OrdersController_updateStatus_v1","parameters":[{"name":"id","required":true,"in":"path","schema":{"type":"number"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UpdateStatusDto"}}}},"responses":{"200":{"description":"The order status was updated."},"400":{"description":"The order ID or requested status is invalid."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"The order does not exist."},"409":{"description":"The status transition is not allowed."},"500":{"description":"An unexpected server error occurred."}},"summary":"Advance an order to a permitted status","tags":["orders"]},"get":{"operationId":"OrdersController_findOne_v1","parameters":[{"name":"id","required":true,"in":"path","schema":{"type":"number"}}],"responses":{"200":{"description":"The requested order."},"400":{"description":"The order ID is not a whole number."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The API key is invalid."},"404":{"description":"The order does not exist."},"500":{"description":"An unexpected server error occurred."}},"summary":"Get an order by ID","tags":["orders"]},"delete":{"operationId":"OrdersController_remove_v1","parameters":[{"name":"id","required":true,"in":"path","schema":{"type":"number"}}],"responses":{"204":{"description":"The order was deleted or already absent."},"400":{"description":"The order ID is not a whole number."},"401":{"description":"The x-api-key header is missing."},"403":{"description":"The key is invalid or lacks the staff role."},"500":{"description":"An unexpected server error occurred."}},"summary":"Delete an order (staff key required)","tags":["orders"]}}},"info":{"title":"Addis Eats API","description":"Browse restaurants and dishes, create customer orders, and manage order status. Requests use the x-api-key header for access.","version":"1.0","contact":{}},"tags":[{"name":"restaurants","description":"Restaurant listings and restaurant-scoped orders."},{"name":"dishes","description":"Menu dish listings and dish creation."},{"name":"orders","description":"Order search, creation, status updates, and deletion."},{"name":"system","description":"Health and timing utilities."}],"servers":[],"components":{"securitySchemes":{"api-key":{"type":"apiKey","in":"header","name":"x-api-key"}},"schemas":{"CreateDishDto":{"type":"object","properties":{"name":{"type":"string","maxLength":80},"priceSantim":{"type":"number"},"restaurantId":{"type":"number","minimum":1}},"required":["name","priceSantim","restaurantId"]},"OrderLineDto":{"type":"object","properties":{"dishId":{"type":"number"},"quantity":{"type":"number","minimum":1,"maximum":20}},"required":["dishId","quantity"]},"CreateOrderDto":{"type":"object","properties":{"restaurantId":{"type":"number","minimum":1},"customerName":{"type":"string","minLength":2,"maxLength":80},"area":{"type":"string","enum":["Bole","Kazanchis","Piassa","Megenagna"]},"teleBirrNumber":{"type":"string"},"lines":{"minItems":1,"uniqueItems":true,"type":"array","items":{"$ref":"#/components/schemas/OrderLineDto"}}},"required":["restaurantId","customerName","area","teleBirrNumber","lines"]},"UpdateStatusDto":{"type":"object","properties":{"status":{"type":"string","enum":["PENDING","CONFIRMED","PREPARING","READY","CANCELLED","DELIVERED"]}},"required":["status"]}}},"security":[{"api-key":[]}]}
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/slow": {
+      "get": {
+        "operationId": "AppController_getSlow_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The service delay completed."
+          },
+          "401": {
+            "description": "A valid bearer token is required."
+          },
+          "403": {
+            "description": "The authenticated user lacks permission."
+          },
+          "408": {
+            "description": "The service call exceeded five seconds."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Run a deliberately slow service call",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Register a customer account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Log in and receive access and refresh tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate access and refresh tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return the authenticated user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/restaurants": {
+      "get": {
+        "operationId": "RestaurantsController_findAll_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The restaurant collection."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "List restaurants",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/dishes": {
+      "get": {
+        "operationId": "DishesController_findAll_v1",
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "fields",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "id",
+                  "name",
+                  "priceSantim",
+                  "restaurantId"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The dish collection."
+          },
+          "400": {
+            "description": "The query parameters are invalid."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "List dishes with optional filtering and field projection",
+        "tags": [
+          "dishes"
+        ]
+      },
+      "post": {
+        "operationId": "DishesController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The dish was created; Location identifies it."
+          },
+          "400": {
+            "description": "The body is invalid."
+          },
+          "404": {
+            "description": "The selected restaurant does not exist."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Create a dish for an existing restaurant",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/dishes/{id}": {
+      "get": {
+        "operationId": "DishesController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested dish."
+          },
+          "400": {
+            "description": "The dish ID is not a whole number."
+          },
+          "404": {
+            "description": "No dish exists with this ID."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Get a dish by ID",
+        "tags": [
+          "dishes"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "OrdersController_findAll_v1",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "CONFIRMED",
+                  "PREPARING",
+                  "READY",
+                  "CANCELLED",
+                  "DELIVERED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "object"
+            }
+          },
+          {
+            "name": "offset",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "object"
+            }
+          },
+          {
+            "name": "sort",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "default": "id",
+              "type": "string",
+              "enum": [
+                "id",
+                "-id",
+                "totalSantim",
+                "-totalSantim",
+                "restaurantId",
+                "-restaurantId",
+                "status",
+                "-status",
+                "area",
+                "-area"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders."
+          },
+          "400": {
+            "description": "A filter, limit, offset, or sort value is invalid."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "List orders with filtering, pagination, and sorting",
+        "tags": [
+          "orders"
+        ]
+      },
+      "post": {
+        "operationId": "OrdersController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The order was created and its total was calculated from menu prices."
+          },
+          "400": {
+            "description": "The request body is invalid."
+          },
+          "404": {
+            "description": "The restaurant or one of the dishes does not exist."
+          },
+          "409": {
+            "description": "The restaurant is closed."
+          },
+          "422": {
+            "description": "A selected dish is not on the restaurant menu."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Place an order from dishes on a restaurant menu",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/by-area": {
+      "get": {
+        "operationId": "OrdersController_findByArea_v1",
+        "parameters": [
+          {
+            "name": "area",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of matching orders."
+          },
+          "400": {
+            "description": "The area is missing or unsupported."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "List orders for a supported delivery area",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{id}/orders": {
+      "get": {
+        "operationId": "OrdersController_findForRestaurant_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "CONFIRMED",
+                  "PREPARING",
+                  "READY",
+                  "CANCELLED",
+                  "DELIVERED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "object"
+            }
+          },
+          {
+            "name": "offset",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "object"
+            }
+          },
+          {
+            "name": "sort",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "default": "id",
+              "type": "string",
+              "enum": [
+                "id",
+                "-id",
+                "totalSantim",
+                "-totalSantim",
+                "restaurantId",
+                "-restaurantId",
+                "status",
+                "-status",
+                "area",
+                "-area"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders belonging to the restaurant."
+          },
+          "400": {
+            "description": "The restaurant ID or query is invalid."
+          },
+          "404": {
+            "description": "The restaurant does not exist."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "List orders for a restaurant",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "patch": {
+        "operationId": "OrdersController_updateStatus_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order status was updated."
+          },
+          "400": {
+            "description": "The order ID or requested status is invalid."
+          },
+          "404": {
+            "description": "The order does not exist."
+          },
+          "409": {
+            "description": "The status transition is not allowed."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Advance an order to a permitted status",
+        "tags": [
+          "orders"
+        ]
+      },
+      "get": {
+        "operationId": "OrdersController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested order."
+          },
+          "400": {
+            "description": "The order ID is not a whole number."
+          },
+          "404": {
+            "description": "The order does not exist."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Get an order by ID",
+        "tags": [
+          "orders"
+        ]
+      },
+      "delete": {
+        "operationId": "OrdersController_remove_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The order was deleted or already absent."
+          },
+          "400": {
+            "description": "The order ID is not a whole number."
+          },
+          "500": {
+            "description": "An unexpected server error occurred."
+          }
+        },
+        "summary": "Delete an order (staff role required)",
+        "tags": [
+          "orders"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Addis Eats API",
+    "description": "Browse restaurants and dishes, create customer orders, and manage order status. Protected requests use bearer tokens.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "restaurants",
+      "description": "Restaurant listings and restaurant-scoped orders."
+    },
+    {
+      "name": "dishes",
+      "description": "Menu dish listings and dish creation."
+    },
+    {
+      "name": "orders",
+      "description": "Order search, creation, status updates, and deletion."
+    },
+    {
+      "name": "system",
+      "description": "Health and timing utilities."
+    },
+    {
+      "name": "auth",
+      "description": "Account registration, sign-in, and token rotation."
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CredentialsDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "CreateDishDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "priceSantim": {
+            "type": "number"
+          },
+          "restaurantId": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "name",
+          "priceSantim",
+          "restaurantId"
+        ]
+      },
+      "OrderLineDto": {
+        "type": "object",
+        "properties": {
+          "dishId": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "dishId",
+          "quantity"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "restaurantId": {
+            "type": "number",
+            "minimum": 1
+          },
+          "customerName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "Bole",
+              "Kazanchis",
+              "Piassa",
+              "Megenagna"
+            ]
+          },
+          "teleBirrNumber": {
+            "type": "string"
+          },
+          "lines": {
+            "minItems": 1,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            }
+          }
+        },
+        "required": [
+          "restaurantId",
+          "customerName",
+          "area",
+          "teleBirrNumber",
+          "lines"
+        ]
+      },
+      "UpdateStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "PREPARING",
+              "READY",
+              "CANCELLED",
+              "DELIVERED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

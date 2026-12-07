@@ -8,19 +8,20 @@ import { RestaurantsModule } from './restaurants/restaurants.module.js';
 import { DishesModule } from './dishes/dishes.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
-import { ApiKeyGuard } from './common/guards/api-key.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
+import { AuthModule } from './auth/auth.module.js';
+import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
 import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor.js';
 import { ParseAreaPipe } from './common/pipes/parse-area.pipe.js';
 
 @Module({
-  imports: [loggerModule, RestaurantsModule, DishesModule, OrdersModule],
+  imports: [loggerModule, AuthModule, RestaurantsModule, DishesModule, OrdersModule],
   controllers: [AppController],
   providers: [
     AppService,
     ParseAreaPipe,
-    { provide: APP_GUARD, useClass: ApiKeyGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },

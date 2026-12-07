@@ -1,5 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator.js';
 import { RESTAURANT_REPOSITORY } from './restaurant.repository.js';
 import type { RestaurantRepository } from './restaurant.repository.js';
 
@@ -12,10 +13,9 @@ export class RestaurantsController {
   ) {}
 
   @Get()
+  @Public()
   @ApiOperation({ summary: 'List restaurants' })
   @ApiResponse({ status: 200, description: 'The restaurant collection.' })
-  @ApiResponse({ status: 401, description: 'The x-api-key header is missing.' })
-  @ApiResponse({ status: 403, description: 'The API key is invalid.' })
   @ApiResponse({ status: 500, description: 'An unexpected server error occurred.' })
   findAll() {
     return this.restaurants.all();

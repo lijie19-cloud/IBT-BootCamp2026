@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-API_KEY="${API_KEY:-log-check-key}"
 PORT="${PORT:-3199}"
 LOG_FILE="$(mktemp)"
 RESPONSE_FILE="$(mktemp)"
 SERVER_PID=""
+ACCESS_TOKEN_SECRET="$(openssl rand -hex 32)"
+REFRESH_TOKEN_SECRET="$(openssl rand -hex 32)"
+PASSWORD="$(openssl rand -hex 16)"
+EMAIL="log-check-$(date +%s)-$RANDOM@example.test"
 
 cleanup() {
   if [[ -n "$SERVER_PID" ]]; then
@@ -17,13 +20,15 @@ cleanup() {
 trap cleanup EXIT
 
 npm run build >/dev/null
-NODE_ENV=test LOG_LEVEL=info PORT="$PORT" API_KEY="$API_KEY" STAFF_API_KEY=log-check-staff-key \
+NODE_ENV=test LOG_LEVEL=info PORT="$PORT" ACCESS_TOKEN_SECRET="$ACCESS_TOKEN_SECRET" \
+  REFRESH_TOKEN_SECRET="$REFRESH_TOKEN_SECRET" ACCESS_TOKEN_TTL_SECONDS=3 \
   node dist/main.js >"$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 
+BASE_URL="http://localhost:$PORT/api/v1"
 ready=0
 for _ in $(seq 1 40); do
-  if curl -fsS -o /dev/null -H "x-api-key: $API_KEY" "http://localhost:$PORT/api/v1/restaurants" 2>/dev/null; then
+  if curl -fsS -o /dev/null "$BASE_URL/restaurants" 2>/dev/null; then
     ready=1
     break
   fi
@@ -35,12 +40,13 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 
-status=$(curl -sS -o "$RESPONSE_FILE" -w '%{http_code}' \
-  -H 'Authorization: Bearer auth-check-secret' \
-  -H "x-api-key: $API_KEY" \
+registration="$(curl -fsS -X POST "$BASE_URL/auth/register" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")"
+token="$(printf '%s' "$registration" | jq -er '.accessToken')"
+status=$(curl -sS -o "$RESPONSE_FILE" -w '%{http_code}' -H "Authorization: Bearer $token" \
   -H 'Content-Type: application/json' \
   -d '{"restaurantId":1,"customerName":"Log Check","area":"Bole","teleBirrNumber":"0912345678","lines":[{"dishId":1,"quantity":1}]}' \
-  "http://localhost:$PORT/api/v1/orders")
+  "$BASE_URL/orders")
 if [[ "$status" != 201 ]]; then
   cat "$RESPONSE_FILE"
   cat "$LOG_FILE"
@@ -48,12 +54,16 @@ if [[ "$status" != 201 ]]; then
   exit 1
 fi
 
-for secret in 'auth-check-secret' "$API_KEY" '0912345678'; do
-  if grep -Fq -- "$secret" "$LOG_FILE"; then
-    echo "Unredacted value found in logs: $secret" >&2
+for sensitive in "$PASSWORD" "$ACCESS_TOKEN_SECRET" "$REFRESH_TOKEN_SECRET" '0912345678'; do
+  if grep -Fq -- "$sensitive" "$LOG_FILE"; then
+    echo "Unredacted sensitive value found in logs" >&2
     exit 1
   fi
 done
+if grep -Eq '\$argon2(id|i|d)\$' "$LOG_FILE"; then
+  echo 'Password hash found in logs' >&2
+  exit 1
+fi
 
 node -e '
 const fs = require("node:fs");
@@ -64,5 +74,5 @@ if (!created?.requestId) throw new Error("Order service log has no requestId");
 if (!records.some((record) => record.msg === "Request completed" && record.requestId === created.requestId)) {
   throw new Error("No request log shares the service requestId");
 }
-console.log(`Validated ${records.length} JSON log records and redaction for the order request.`);
+console.log(`Validated ${records.length} JSON log records and auth-field redaction.`);
 ' "$LOG_FILE"

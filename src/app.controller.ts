@@ -16,8 +16,8 @@ export class AppController {
   @Get('slow')
   @ApiOperation({ summary: 'Run a deliberately slow service call' })
   @ApiResponse({ status: 200, description: 'The service delay completed.' })
-  @ApiResponse({ status: 401, description: 'The x-api-key header is missing.' })
-  @ApiResponse({ status: 403, description: 'The API key is invalid.' })
+  @ApiResponse({ status: 401, description: 'A valid bearer token is required.' })
+  @ApiResponse({ status: 403, description: 'The authenticated user lacks permission.' })
   @ApiResponse({ status: 408, description: 'The service call exceeded five seconds.' })
   @ApiResponse({ status: 500, description: 'An unexpected server error occurred.' })
   getSlow(): Promise<string> {
