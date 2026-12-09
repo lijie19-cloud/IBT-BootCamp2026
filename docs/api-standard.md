@@ -49,6 +49,8 @@ The reserved query names are `fields`, `sort`, `limit`, and `offset`. Resource f
 
 | Code | Use |
 | --- | --- |
+| 401 | A protected route has no valid bearer token |
+| 403 | The authenticated user's role cannot use the route |
 | 200 | Successful GET or PATCH |
 | 201 | Resource created by POST; includes `Location` |
 | 204 | Resource deleted; empty response body; repeated DELETE is also 204 |
@@ -80,4 +82,8 @@ Validation messages identify the field to correct. Nested order-line errors use 
 
 The service checks that the restaurant exists, is open, and owns each requested dish before computing `totalSantim` from menu prices and saving the order. Restaurant state conflicts return 409, and a dish belonging to another restaurant returns 422. The client cannot supply `totalSantim`. Duplicate dish IDs are a cross-field list rule attached to `lines`, because the client can fix the repeated entries in one place by combining their quantities.
 
-Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `READY` or `CANCELLED`; and `READY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409.
+Order access follows the rules in `starter/rules.md`. A customer who requests another customer's order receives 404, so the API does not reveal whether that order exists. A caller with an authenticated but disallowed role receives 403. A customer's attempt to cancel their own non-pending order, or a courier's invalid transition on an assigned order, receives 409 because the resource exists but its state blocks the action.
+
+`GET /api/v1/orders` applies the same ownership boundary to the collection: customers see only their orders, while staff see all orders. Restaurant owners can update dishes only when the dish's restaurant matches their `restaurantId` claim. Local and test startup seed four role fixtures and a second customer; production startup skips these fixtures.
+
+Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `READY` or `CANCELLED`; `READY` to `ON_THE_WAY`; and `ON_THE_WAY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409.

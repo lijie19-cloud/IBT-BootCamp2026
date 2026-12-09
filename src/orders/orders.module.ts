@@ -8,11 +8,13 @@ import { InMemoryOrderRepository } from './orders.repository.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { PinoLogger } from 'nestjs-pino';
+import { OrderPolicy } from './order.policy.js';
 
 @Module({
   imports: [RestaurantsModule, DishesModule],
   controllers: [OrdersController],
   providers: [
+    OrderPolicy,
     { provide: ORDER_REPOSITORY, useClass: InMemoryOrderRepository },
     {
       provide: OrdersService,
@@ -21,5 +23,6 @@ import { PinoLogger } from 'nestjs-pino';
       inject: [ORDER_REPOSITORY, RESTAURANT_REPOSITORY, DISH_REPOSITORY, PinoLogger],
     },
   ],
+  exports: [OrdersService, OrderPolicy],
 })
 export class OrdersModule {}

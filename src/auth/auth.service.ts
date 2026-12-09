@@ -74,7 +74,12 @@ export class AuthService {
   }
 
   private async issueTokens(user: User) {
-    const payload = { sub: user.id, email: user.email, roles: user.roles };
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      roles: user.roles,
+      ...(user.restaurantId === undefined ? {} : { restaurantId: user.restaurantId }),
+    };
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(payload, { secret: ACCESS_TOKEN_SECRET, algorithm: 'HS256', expiresIn: accessTokenTtlSeconds }),
       this.jwt.signAsync(payload, { secret: REFRESH_TOKEN_SECRET, algorithm: 'HS256', expiresIn: '7d' }),

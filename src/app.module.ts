@@ -9,6 +9,7 @@ import { DishesModule } from './dishes/dishes.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
+import { OrderPolicyGuard } from './orders/order-policy.guard.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
@@ -23,6 +24,7 @@ import { ParseAreaPipe } from './common/pipes/parse-area.pipe.js';
     ParseAreaPipe,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: OrderPolicyGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },
   ],

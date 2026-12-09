@@ -9,6 +9,7 @@ import { OrderRepository } from './order.repository.js';
 import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 import { PinoLogger } from 'nestjs-pino';
 import { requestContext } from '../common/middleware/request-id.middleware.js';
+import type { SafeUser } from '../auth/user.types.js';
 import {
   DishNotFoundForOrderError,
   DishNotOnRestaurantMenuError,
@@ -22,7 +23,8 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['PREPARING', 'CANCELLED'],
   PREPARING: ['READY', 'CANCELLED'],
-  READY: ['DELIVERED'],
+  READY: ['ON_THE_WAY'],
+  ON_THE_WAY: ['DELIVERED'],
   DELIVERED: [],
   CANCELLED: [],
 };
@@ -35,7 +37,7 @@ export class OrdersService {
     private readonly logger: PinoLogger,
   ) {}
 
-  create(dto: CreateOrderDto): Order {
+  create(dto: CreateOrderDto, customerId: string): Order {
     // Guard 1: establish that the requested restaurant exists.
     const restaurant = this.restaurantRepository.byId(dto.restaurantId);
     if (!restaurant) throw new RestaurantNotFoundForOrdersError(dto.restaurantId);
@@ -61,6 +63,8 @@ export class OrdersService {
     const order = this.orderRepository.save({
       id,
       restaurantId: restaurant.id,
+      customerId,
+      courierId: null,
       customerName: dto.customerName,
       area: dto.area,
       status: 'PENDING',
@@ -70,14 +74,19 @@ export class OrdersService {
     return order;
   }
 
-  findAll(query: FindOrdersQuery, restaurantId?: number): Page<Order> {
+  findAll(query: FindOrdersQuery, restaurantId?: number, user?: SafeUser): Page<Order> {
     if (restaurantId !== undefined && !this.restaurantRepository.byId(restaurantId)) {
       throw new RestaurantNotFoundForOrdersError(restaurantId);
     }
 
-    const rows = restaurantId === undefined
+    const scopedRows = restaurantId === undefined
       ? this.orderRepository.all()
       : this.orderRepository.byRestaurantId(restaurantId);
+    const rows = !user || user.roles.includes('staff')
+      ? scopedRows
+      : user.roles.includes('customer')
+        ? scopedRows.filter((order) => order.customerId === user.id)
+        : [];
     const filtered = rows.filter((order) =>
       (query.status === undefined || query.status.includes(order.status)) &&
       (query.area === undefined || query.area.some((area) => order.area.toLowerCase() === area.toLowerCase())),
@@ -107,8 +116,8 @@ export class OrdersService {
     return order;
   }
 
-  updateStatus(id: number, dto: UpdateStatusDto): Order {
-    const order = this.findOne(id);
+  updateStatus(id: number, dto: UpdateStatusDto, loadedOrder?: Order): Order {
+    const order = loadedOrder ?? this.findOne(id);
     if (!ALLOWED_TRANSITIONS[order.status].includes(dto.status)) {
       throw new InvalidTransitionError(order.status, dto.status);
     }

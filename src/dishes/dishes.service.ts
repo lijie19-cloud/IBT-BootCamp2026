@@ -5,6 +5,8 @@ import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 import { Dish } from './dish.types.js';
 import { CreateDishDto } from './dto/create-dish.dto.js';
 import { FindDishesQuery } from './dto/find-dishes-query.dto.js';
+import { UpdateDishDto } from './dto/update-dish.dto.js';
+import type { SafeUser } from '../auth/user.types.js';
 
 import {
   DishNotFoundError,
@@ -35,7 +37,10 @@ export class DishesService {
     return dish;
   }
 
-  create(dto: CreateDishDto): Dish {
+  create(dto: CreateDishDto, user: SafeUser): Dish {
+    if (user.restaurantId !== dto.restaurantId) {
+      throw new RestaurantNotFoundForDishError(dto.restaurantId);
+    }
     const restaurant = this.restaurantRepository.byId(dto.restaurantId);
 
     if (!restaurant) {
@@ -53,5 +58,17 @@ export class DishesService {
     };
 
     return this.dishRepository.save(dish);
+  }
+
+  update(id: number, dto: UpdateDishDto, user: SafeUser): Dish {
+    const dish = this.findOne(id);
+    if (user.restaurantId !== dish.restaurantId) {
+      throw new DishNotFoundError(id);
+    }
+    return this.dishRepository.save({
+      ...dish,
+      ...(dto.name === undefined ? {} : { name: dto.name }),
+      ...(dto.priceSantim === undefined ? {} : { priceSantim: dto.priceSantim }),
+    });
   }
 }

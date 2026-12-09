@@ -1,5 +1,11 @@
 # Addis Eats API
 
+## Authorization rules
+
+Order authorization and 403/404 behavior are documented in [api-standard.md](docs/api-standard.md) and [starter/rules.md](starter/rules.md). Local and test startup seed the four role fixtures plus a second customer; production startup skips them. These deterministic accounts and their test-only passwords are defined in `src/auth/users.seed.ts`.
+
+To verify the 24 role/rule combinations, start the API in local mode, then run `bash starter/authz-matrix.sh`. The matrix changes seeded order statuses, so restart the API before running it again. It needs `bash`, `curl`, and `jq`; set `BASE_URL` to use another local API address.
+
 NestJS API for Addis Eats. Protected endpoints use short-lived bearer access tokens. Create an account with `POST /api/v1/auth/register`, then send the returned `accessToken` as `Authorization: Bearer <token>`. Public endpoints include restaurant listings and the authentication routes.
 
 Set `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to different, strong random values before starting in production. `.env.example` contains empty placeholders; local development generates ephemeral process-only values when either is unset, so tokens stop working after a restart.
