@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Addis Eats CORS probe</title></head>
+  <body>
+    <button id="probe">Probe API from this origin</button>
+    <pre id="result"></pre>
+    <script>
+      document.querySelector('#probe').addEventListener('click', async () => {
+        const result = document.querySelector('#result');
+        try {
+          const response = await fetch('http://localhost:3000/api/v1/restaurants', {
+            credentials: 'include',
+          });
+          result.textContent = `Browser exposed response: ${response.status}`;
+        } catch (error) {
+          result.textContent = `Browser blocked cross-origin response: ${error.message}`;
+        }
+      });
+    </script>
+  </body>
+</html>

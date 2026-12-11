@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service.js';
 import { CredentialsDto, RefreshDto } from './auth.dto.js';
 import { Public } from './public.decorator.js';
+import { Throttle } from '@nestjs/throttler';
 import type { SafeUser } from './user.types.js';
 
 type AuthRequest = Request & { user: SafeUser };
@@ -14,17 +15,20 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
   @ApiOperation({ summary: 'Register a customer account' })
   register(@Body() body: CredentialsDto) { return this.auth.register(body.email, body.password); }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Log in and receive access and refresh tokens' })
   login(@Body() body: CredentialsDto) { return this.auth.login(body.email, body.password); }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('refresh')
   @HttpCode(200)
   @ApiOperation({ summary: 'Rotate access and refresh tokens' })

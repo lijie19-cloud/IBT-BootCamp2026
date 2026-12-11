@@ -1,0 +1,22 @@
+import type { INestApplication } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+export function configureSwagger(app: INestApplication, nodeEnv = process.env.NODE_ENV): void {
+  if (nodeEnv === 'production') return;
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Addis Eats API')
+    .setDescription(
+      'Browse restaurants and dishes, create customer orders, and manage order status. Protected requests use bearer tokens.',
+    )
+    .setVersion('1.0')
+    .addTag('restaurants', 'Restaurant listings and restaurant-scoped orders.')
+    .addTag('dishes', 'Menu dish listings and dish creation.')
+    .addTag('orders', 'Order search, creation, status updates, and deletion.')
+    .addTag('system', 'Health and timing utilities.')
+    .addBearerAuth()
+    .addSecurityRequirements('bearer')
+    .build();
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, document);
+}

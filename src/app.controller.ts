@@ -1,11 +1,21 @@
 import { Controller, Get } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AppService } from './app.service.js';
+import { Public } from './auth/public.decorator.js';
 
 @Controller()
 @ApiTags('system')
 export class AppController {
   constructor(private readonly appService: AppService) {}
+
+  @Get('health')
+  @Public()
+  @SkipThrottle()
+  @ApiExcludeEndpoint()
+  health(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
 
   @Get()
   @ApiExcludeEndpoint()
