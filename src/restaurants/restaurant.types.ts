@@ -3,4 +3,6 @@ export interface Restaurant {
   name: string;
   area: string;
   isOpen: boolean;
+  imageKey?: string;
+  imageThumbnailKey?: string;
 }

@@ -7,6 +7,8 @@ export interface RestaurantRepository {
   all(): Restaurant[];
 
   byId(id: number): Restaurant | undefined;
+
+  save(restaurant: Restaurant): Restaurant;
 }
 
 export class InMemoryRestaurantRepository implements RestaurantRepository {
@@ -20,5 +22,10 @@ export class InMemoryRestaurantRepository implements RestaurantRepository {
 
   byId(id: number): Restaurant | undefined {
     return this.rows.get(id);
+  }
+
+  save(restaurant: Restaurant): Restaurant {
+    this.rows.set(restaurant.id, restaurant);
+    return restaurant;
   }
 }

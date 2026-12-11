@@ -3,4 +3,6 @@ export interface Dish {
   restaurantId: number;
   name: string;
   priceSantim: number;
+  imageKey?: string;
+  imageThumbnailKey?: string;
 }

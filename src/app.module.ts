@@ -16,6 +16,7 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor.js
 import { ParseAreaPipe } from './common/pipes/parse-area.pipe.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { SecurityThrottlerGuard } from './common/guards/security-throttler.guard.js';
+import { UploadsModule } from './uploads/uploads.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { SecurityThrottlerGuard } from './common/guards/security-throttler.guard
     RestaurantsModule,
     DishesModule,
     OrdersModule,
+    UploadsModule,
     ThrottlerModule.forRoot([{ name: 'default', limit: 300, ttl: 60_000 }]),
   ],
   controllers: [AppController],

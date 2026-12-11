@@ -68,6 +68,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   private translate(exception: unknown): Translation {
+    if (exception instanceof Error && 'code' in exception && exception.code === 'LIMIT_FILE_SIZE') {
+      return { statusCode: HttpStatus.PAYLOAD_TOO_LARGE, message: 'Image must be no larger than 2097152 bytes' };
+    }
     if (exception instanceof HttpException) {
       const statusCode = exception.getStatus();
       if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
