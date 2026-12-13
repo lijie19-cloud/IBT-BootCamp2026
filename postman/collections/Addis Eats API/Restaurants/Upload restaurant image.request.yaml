@@ -1,0 +1,37 @@
+$kind: http-request
+name: Upload restaurant image
+method: POST
+url: '{{base_url}}/api/v1/restaurants/:id/image'
+order: 1000
+auth:
+  type: bearer
+  credentials:
+    token: '{{access_token}}'
+pathVariables:
+  - key: id
+    value: '1'
+body:
+  type: formdata
+  content:
+    - key: file
+      type: file
+      src: ''
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+
+      pm.test("Response time is under 5000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(5000);
+      });
+
+      pm.test("Response is an object", function () {
+        pm.expect(pm.response.json()).to.be.an("object");
+      });

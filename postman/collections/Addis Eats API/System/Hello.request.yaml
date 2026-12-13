@@ -1,0 +1,20 @@
+$kind: http-request
+name: Hello
+method: GET
+url: '{{base_url}}/api/v1'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response time is under 2000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+
+      pm.test("Response has a body", function () {
+        pm.expect(pm.response.text()).to.not.be.empty;
+      });

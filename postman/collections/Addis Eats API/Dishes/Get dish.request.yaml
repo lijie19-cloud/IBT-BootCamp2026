@@ -1,0 +1,30 @@
+$kind: http-request
+name: Get dish
+method: GET
+url: '{{base_url}}/api/v1/dishes/:id'
+order: 2000
+pathVariables:
+  - key: id
+    value: '1'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+
+      pm.test("Response time is under 2000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+
+      pm.test("Dish has id, name and priceSantim", function () {
+        const d = pm.response.json();
+        pm.expect(d.id).to.exist;
+        pm.expect(d.name).to.be.a("string");
+        pm.expect(d.priceSantim).to.be.a("number");
+      });

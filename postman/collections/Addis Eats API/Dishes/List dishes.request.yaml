@@ -1,0 +1,38 @@
+$kind: http-request
+name: List dishes
+method: GET
+url: '{{base_url}}/api/v1/dishes?restaurantId=1&fields=id,name,priceSantim'
+order: 1000
+queryParams:
+  - key: restaurantId
+    value: '1'
+    description: Comma-separated restaurant IDs
+  - key: fields
+    value: 'id,name,priceSantim'
+    description: Comma-separated fields (id, name, priceSantim, restaurantId)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+
+      pm.test("Response time is under 2000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+
+      pm.test("Dishes list contains the requested fields", function () {
+        const b = pm.response.json();
+        const items = Array.isArray(b) ? b : b.data;
+        pm.expect(items).to.be.an("array");
+        items.forEach(function (d) {
+          pm.expect(d).to.have.property("id");
+          pm.expect(d).to.have.property("name");
+          pm.expect(d).to.have.property("priceSantim");
+        });
+      });

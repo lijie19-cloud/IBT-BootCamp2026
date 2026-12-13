@@ -1,0 +1,41 @@
+$kind: http-request
+name: Refresh token
+method: POST
+url: '{{base_url}}/api/v1/auth/refresh'
+order: 3000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const body = pm.response.json();
+      const data = body.data || body;
+      if (data.accessToken) pm.environment.set('access_token', data.accessToken);
+      if (data.refreshToken) pm.environment.set('refresh_token', data.refreshToken);
+
+      pm.test("Status code is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+
+      pm.test("Response time is under 2000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+
+      pm.test("Response has a new access token", function () {
+        pm.expect(data.accessToken).to.be.a("string").and.not.empty;
+      });
+
+      pm.test("Access token is saved to the environment", function () {
+        pm.expect(pm.environment.get("access_token")).to.equal(data.accessToken);
+      });

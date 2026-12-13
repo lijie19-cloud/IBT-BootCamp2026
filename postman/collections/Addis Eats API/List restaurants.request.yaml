@@ -2,3 +2,37 @@ $kind: http-request
 method: GET
 url: '{{base_url}}/api/v1/restaurants'
 order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON", function () {
+        pm.response.to.be.json;
+      });
+
+      pm.test("Response time is under 1000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(1000);
+      });
+
+      pm.test("Restaurants response is a non-empty array", function () {
+        const data = pm.response.json();
+        pm.expect(data).to.be.an("array").that.is.not.empty;
+      });
+
+      pm.test("Each restaurant has required fields with correct types", function () {
+        pm.response.json().forEach(function (r) {
+          pm.expect(r.id).to.be.a("number");
+          pm.expect(r.name).to.be.a("string").and.not.empty;
+          pm.expect(r.area).to.be.a("string");
+          pm.expect(r.isOpen).to.be.a("boolean");
+        });
+      });
+
+      pm.test("Restaurant ids are unique", function () {
+        const ids = pm.response.json().map(function (r) { return r.id; });
+        pm.expect(new Set(ids).size).to.equal(ids.length);
+      });
