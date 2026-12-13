@@ -1,0 +1,13 @@
+Your order is confirmed
+
+Selam {{customerName}},
+
+{{restaurantName}} has received your order and is preparing it.
+
+{{orderLines}}
+Total: {{total}}
+
+Delivering to {{area}}. Order #{{orderId}}.
+Track this order: {{orderUrl}}
+
+Addis Eats · Your order receipt

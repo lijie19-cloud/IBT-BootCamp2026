@@ -10,6 +10,13 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export interface OrderLine {
+  readonly dishId: number;
+  readonly name: string;
+  readonly quantity: number;
+  readonly priceSantim: number;
+}
+
 export interface Order {
   readonly id: number;
   readonly restaurantId: number;
@@ -19,4 +26,5 @@ export interface Order {
   area: string;
   status: OrderStatus;
   totalSantim: number;
+  lines?: OrderLine[];
 }

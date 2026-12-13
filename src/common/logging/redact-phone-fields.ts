@@ -1,4 +1,4 @@
-const SENSITIVE_FIELD = /(phone|telephone|mobile|telebirr|password|refresh.?token|passwordHash|refreshHash)/i;
+const SENSITIVE_FIELD = /(email|recipient|^to$|phone|telephone|mobile|telebirr|password|refresh.?token|passwordHash|refreshHash)/i;
 
 export function redactPhoneFields(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactPhoneFields);

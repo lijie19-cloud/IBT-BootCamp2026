@@ -10,6 +10,7 @@ import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 import { PinoLogger } from 'nestjs-pino';
 import { requestContext } from '../common/middleware/request-id.middleware.js';
 import type { SafeUser } from '../auth/user.types.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   DishNotFoundForOrderError,
   DishNotOnRestaurantMenuError,
@@ -35,6 +36,7 @@ export class OrdersService {
     private readonly restaurantRepository: RestaurantRepository,
     private readonly dishRepository: DishRepository,
     private readonly logger: PinoLogger,
+    private readonly notifications: NotificationsService,
   ) {}
 
   create(dto: CreateOrderDto, customerId: string): Order {
@@ -69,8 +71,15 @@ export class OrdersService {
       area: dto.area,
       status: 'PENDING',
       totalSantim,
+      lines: dto.lines.map((line, index) => ({
+        dishId: line.dishId,
+        name: dishes[index]!.name,
+        quantity: line.quantity,
+        priceSantim: dishes[index]!.priceSantim,
+      })),
     });
     this.logger.info({ requestId: requestContext.getStore()?.requestId, orderId: order.id }, 'Order created');
+    setImmediate(() => { void this.notifications.orderPlaced(order); });
     return order;
   }
 
