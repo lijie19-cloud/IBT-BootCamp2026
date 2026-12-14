@@ -45,3 +45,13 @@ The scheduler enqueues `sweep-orphans` at midnight each Sunday in `Africa/Addis_
 Event-loop delay is logged every ten seconds as mean and p99 milliseconds. Compare `GET /api/v1/block/blocking?ms=1000` with `GET /api/v1/block/worker?ms=1000`; the first intentionally blocks the request thread, while the second runs the same delay on a worker thread. Both demo routes are public and capped at ten seconds.
 
 Set `MAILER_MODE=broken` to exercise the five-attempt retry and failed-job path, then restore `MAILER_MODE=console` and restart the API. Run `bash starter/job-matrix.sh` for the eight-scenario manual acceptance walkthrough.
+
+## Postman acceptance suite
+
+The [Addis Eats Collection](postman/collections/addis-eats.collection.json) is generated from this repository's `openapi.json` by `npm run postman:build`. It has 39 requests in numbered folders, including ten security checks in folder 04. Each request checks a named HTTP status and response shape; at least half expect a refusal. The suite logs in as the seeded customer and staff, captures their tokens, discovers resource IDs from API responses, and polls queued support triage immediately until it is classified.
+
+For a fresh local run, install dependencies with `npm install`, start Redis, then start the API in another terminal with `npm run start:dev`. Local startup seeds the customer and staff fixtures. Run `npm run postman:test`; this creates the ignored `postman/environments/local.json` from the empty `local.example.json`, reads the local-only fixture credentials from `src/auth/users.seed.ts`, and saves the HTML report to `postman/reports/local-newman-report.html`. The command exits nonzero if any assertion fails. Import the collection and either environment example into Postman to inspect or run requests manually.
+
+For staging, copy `postman/environments/staging.example.json` to the ignored `postman/environments/staging.json`, fill the base URL and test account credentials, then run `npm run postman:test:staging`. Do not commit real environment JSON files; both real environment files and generated reports are gitignored.
+
+Folder 04 includes the 50-ID enumeration, role assignment, login throttling, oversized body, order deletion, missing and stale-token refusals, production docs, CORS, and safe-error checks. The API has no HTTP route that can force an internal 500, and local signing secrets are process-only; those two checks verify a safe timeout response and a 401 for a stale token value rather than forcing a 500 or validating token expiry. This avoids adding a public fault-injection route or committing signing secrets.
