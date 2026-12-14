@@ -18,6 +18,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { SecurityThrottlerGuard } from './common/guards/security-throttler.guard.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { SupportModule } from './support/support.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     DishesModule,
     OrdersModule,
     UploadsModule,
+    SupportModule,
     ThrottlerModule.forRoot([{ name: 'default', limit: 300, ttl: 60_000 }]),
   ],
   controllers: [AppController],

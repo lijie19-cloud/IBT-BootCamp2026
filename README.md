@@ -24,3 +24,14 @@ After a status PATCH persists, `OrdersService` emits the `order.status-changed` 
 
 Security middleware uses Helmet (including HSTS), an explicit comma-separated `CORS_ORIGINS` allowlist, a 100 KB request-body limit, and a 300 requests/minute default throttle. Registration, login, and refresh are limited to 5 requests/minute per client IP; the public restaurant collection allows up to 500 reads/minute to meet catalog traffic needs. `GET /api/v1/health` is exempt from throttling. A 429 response includes `Retry-After` and the standard five-field error body.
 For the supplied flow script, run the server with ACCESS_TOKEN_TTL_SECONDS=3 so the expiry step completes quickly, then run ash starter/auth-flow.sh.
+# Support message triage
+
+`POST /api/v1/support-messages` accepts a message and returns `201 Created` with an ID and a pending triage result. Classification runs after the response, and `GET /api/v1/support-messages/:id` returns the latest status/result. The current exercise implementation stores messages in process memory.
+
+Without `AI_PROVIDER_TOKEN`, triage uses `FakeAiService` and makes no network requests. Set `AI_PROVIDER_TOKEN` to enable the OpenAI-compatible provider; optionally set `AI_PROVIDER_URL` and `AI_MODEL`. Provider calls have a 4 second timeout and a `max_tokens` ceiling of 128.
+
+The system prompt is loaded at startup from `prompts/triage.system.md`. Customer name and phone fields are never sent to the classifier; names, phone numbers, and email addresses appearing in the message are redacted before classification.
+
+Malformed/non-JSON output, an unsupported category, invalid result fields, or provider errors all produce the same safe result: category `other`, confidence `0`, `fallback: true`, and a manual-review reason. The accepted categories are `order_status`, `delivery`, `payment`, `account`, `food_quality`, and `other`.
+
+Run `npm run triage:score` to evaluate `starter/triage.cases.json` against the offline fake. It prints the score and checks the six prompt-injection examples.
