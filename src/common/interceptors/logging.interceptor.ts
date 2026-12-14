@@ -17,28 +17,36 @@ export class LoggingInterceptor implements NestInterceptor {
   }
 
   intercept(context: ExecutionContext, next: CallHandler) {
+    if (context.getType() === 'ws') return next.handle();
     const request = context.switchToHttp().getRequest<Request & TimedRequest>();
     const response = context.switchToHttp().getResponse<Response>();
     const startedAt = request.requestStartedAt ?? Date.now();
     const handler = `${context.getClass().name}.${context.getHandler().name}`;
-    const log = (outcome: string) => this.logger.info({
-      method: request.method,
-      path: request.originalUrl || request.url,
-      headers: redactPhoneFields(request.headers),
-      body: redactPhoneFields(request.body),
-      handler,
-      outcome,
-      durationMs: Date.now() - startedAt,
-      requestId: request.headers['x-request-id'] ?? null,
-    }, 'Request completed');
+    const log = (outcome: string) =>
+      this.logger.info(
+        {
+          method: request.method,
+          path: request.originalUrl || request.url,
+          headers: redactPhoneFields(request.headers),
+          body: redactPhoneFields(request.body),
+          handler,
+          outcome,
+          durationMs: Date.now() - startedAt,
+          requestId: request.headers['x-request-id'] ?? null,
+        },
+        'Request completed',
+      );
 
     return next.handle().pipe(
       tap(() => log(`success:${response.statusCode}`)),
       catchError((error: unknown) => {
-        const outcome = typeof error === 'object' && error !== null && 'getStatus' in error &&
+        const outcome =
+          typeof error === 'object' &&
+          error !== null &&
+          'getStatus' in error &&
           typeof error.getStatus === 'function'
-          ? `error:${error.getStatus()}`
-          : 'error:500';
+            ? `error:${error.getStatus()}`
+            : 'error:500';
         log(outcome);
         return throwError(() => error);
       }),

@@ -11,6 +11,8 @@ import { PinoLogger } from 'nestjs-pino';
 import { requestContext } from '../common/middleware/request-id.middleware.js';
 import type { SafeUser } from '../auth/user.types.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { OrderStatusChangedEvent } from './order.events.js';
 import {
   DishNotFoundForOrderError,
   DishNotOnRestaurantMenuError,
@@ -37,12 +39,14 @@ export class OrdersService {
     private readonly dishRepository: DishRepository,
     private readonly logger: PinoLogger,
     private readonly notifications: NotificationsService,
+    private readonly events: EventEmitter2,
   ) {}
 
   create(dto: CreateOrderDto, customerId: string): Order {
     // Guard 1: establish that the requested restaurant exists.
     const restaurant = this.restaurantRepository.byId(dto.restaurantId);
-    if (!restaurant) throw new RestaurantNotFoundForOrdersError(dto.restaurantId);
+    if (!restaurant)
+      throw new RestaurantNotFoundForOrdersError(dto.restaurantId);
 
     // Guard 2: a valid restaurant can still refuse work while it is closed.
     if (!restaurant.isOpen) throw new RestaurantClosedError(restaurant.id);
@@ -53,15 +57,21 @@ export class OrdersService {
       if (!dish) throw new DishNotFoundForOrderError(line.dishId);
       return dish;
     });
-    const unrelatedDish = dishes.find((dish) => dish.restaurantId !== restaurant.id);
+    const unrelatedDish = dishes.find(
+      (dish) => dish.restaurantId !== restaurant.id,
+    );
     if (unrelatedDish) {
       throw new DishNotOnRestaurantMenuError(unrelatedDish.id, restaurant.id);
     }
 
     // Guard 4: compute the amount from trusted menu prices, then persist.
-    const totalSantim = dto.lines.reduce((total, line, index) =>
-      total + dishes[index]!.priceSantim * line.quantity, 0);
-    const id = Math.max(0, ...this.orderRepository.all().map((order) => order.id)) + 1;
+    const totalSantim = dto.lines.reduce(
+      (total, line, index) =>
+        total + dishes[index]!.priceSantim * line.quantity,
+      0,
+    );
+    const id =
+      Math.max(0, ...this.orderRepository.all().map((order) => order.id)) + 1;
     const order = this.orderRepository.save({
       id,
       restaurantId: restaurant.id,
@@ -78,36 +88,56 @@ export class OrdersService {
         priceSantim: dishes[index]!.priceSantim,
       })),
     });
-    this.logger.info({ requestId: requestContext.getStore()?.requestId, orderId: order.id }, 'Order created');
-    setImmediate(() => { void this.notifications.orderPlaced(order); });
+    this.logger.info(
+      { requestId: requestContext.getStore()?.requestId, orderId: order.id },
+      'Order created',
+    );
+    setImmediate(() => {
+      void this.notifications.orderPlaced(order);
+    });
     return order;
   }
 
-  findAll(query: FindOrdersQuery, restaurantId?: number, user?: SafeUser): Page<Order> {
-    if (restaurantId !== undefined && !this.restaurantRepository.byId(restaurantId)) {
+  findAll(
+    query: FindOrdersQuery,
+    restaurantId?: number,
+    user?: SafeUser,
+  ): Page<Order> {
+    if (
+      restaurantId !== undefined &&
+      !this.restaurantRepository.byId(restaurantId)
+    ) {
       throw new RestaurantNotFoundForOrdersError(restaurantId);
     }
 
-    const scopedRows = restaurantId === undefined
-      ? this.orderRepository.all()
-      : this.orderRepository.byRestaurantId(restaurantId);
-    const rows = !user || user.roles.includes('staff')
-      ? scopedRows
-      : user.roles.includes('customer')
-        ? scopedRows.filter((order) => order.customerId === user.id)
-        : [];
-    const filtered = rows.filter((order) =>
-      (query.status === undefined || query.status.includes(order.status)) &&
-      (query.area === undefined || query.area.some((area) => order.area.toLowerCase() === area.toLowerCase())),
+    const scopedRows =
+      restaurantId === undefined
+        ? this.orderRepository.all()
+        : this.orderRepository.byRestaurantId(restaurantId);
+    const rows =
+      !user || user.roles.includes('staff')
+        ? scopedRows
+        : user.roles.includes('customer')
+          ? scopedRows.filter((order) => order.customerId === user.id)
+          : [];
+    const filtered = rows.filter(
+      (order) =>
+        (query.status === undefined || query.status.includes(order.status)) &&
+        (query.area === undefined ||
+          query.area.some(
+            (area) => order.area.toLowerCase() === area.toLowerCase(),
+          )),
     );
     const descending = query.sort.startsWith('-');
-    const field = (descending ? query.sort.slice(1) : query.sort) as 'id' | 'totalSantim' | 'restaurantId' | 'status' | 'area';
+    const field = (descending ? query.sort.slice(1) : query.sort) as
+      'id' | 'totalSantim' | 'restaurantId' | 'status' | 'area';
     filtered.sort((a, b) => {
       const left = a[field];
       const right = b[field];
-      const comparison = typeof left === 'string' && typeof right === 'string'
-        ? left.localeCompare(right)
-        : Number(left) - Number(right);
+      const comparison =
+        typeof left === 'string' && typeof right === 'string'
+          ? left.localeCompare(right)
+          : Number(left) - Number(right);
       return comparison * (descending ? -1 : 1);
     });
 
@@ -130,7 +160,15 @@ export class OrdersService {
     if (!ALLOWED_TRANSITIONS[order.status].includes(dto.status)) {
       throw new InvalidTransitionError(order.status, dto.status);
     }
-    return this.orderRepository.save({ ...order, status: dto.status });
+    const updated = this.orderRepository.save({ ...order, status: dto.status });
+    const event: OrderStatusChangedEvent = {
+      orderId: updated.id,
+      status: updated.status,
+      customerId: updated.customerId,
+      restaurantId: updated.restaurantId,
+    };
+    this.events.emit('order.status-changed', event);
+    return updated;
   }
 
   remove(id: number): void {

@@ -6,12 +6,18 @@ import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { configureSwagger } from './common/swagger.js';
 import { configureSecurityMiddleware } from './common/security-middleware.js';
+import { resolve } from 'node:path';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    bodyParser: false,
+  });
   app.useLogger(app.get(Logger));
 
   configureSecurityMiddleware(app);
+  app.useStaticAssets(resolve(import.meta.dirname, '../starter/public'));
 
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });

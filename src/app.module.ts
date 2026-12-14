@@ -17,10 +17,12 @@ import { ParseAreaPipe } from './common/pipes/parse-area.pipe.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { SecurityThrottlerGuard } from './common/guards/security-throttler.guard.js';
 import { UploadsModule } from './uploads/uploads.module.js';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
     loggerModule,
+    EventEmitterModule.forRoot(),
     AuthModule,
     RestaurantsModule,
     DishesModule,

@@ -10,7 +10,11 @@ import { InMemoryUserRepository } from './users.repository.js';
 @Module({
   imports: [JwtModule.register({}), PassportModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, { provide: USER_REPOSITORY, useClass: InMemoryUserRepository }],
-  exports: [USER_REPOSITORY],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
+  ],
+  exports: [USER_REPOSITORY, JwtModule],
 })
 export class AuthModule {}

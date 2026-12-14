@@ -16,5 +16,11 @@ Order deletion remains restricted to users with the `staff` role. Swagger UI is 
 
 Pino logs redact authorization headers and password/token fields. Request IDs are returned in `x-request-id` and included in request logs.
 
+## Live order status
+
+Connect to the Socket.IO `/orders` namespace with the access token in `auth.token`. Authenticated sockets join their `user:{id}` room; restaurant accounts also join `restaurant:{id}`. Send `watchOrder` with `{ "orderId": 1 }` to request an order room. The gateway checks `OrderPolicy` first and returns the same `Order not found` response for missing and unauthorized orders.
+
+After a status PATCH persists, `OrdersService` emits the `order.status-changed` application event. The gateway forwards that fact to the order and restaurant rooms. Open `/live.html` on the running API to use the two-account client: customer one can watch seeded order 1, customer two is denied, and staff can PATCH status to show the live update. Reconnects rejoin account rooms, reissue the current watch, and fetch the current order status.
+
 Security middleware uses Helmet (including HSTS), an explicit comma-separated `CORS_ORIGINS` allowlist, a 100 KB request-body limit, and a 300 requests/minute default throttle. Registration, login, and refresh are limited to 5 requests/minute per client IP; the public restaurant collection allows up to 500 reads/minute to meet catalog traffic needs. `GET /api/v1/health` is exempt from throttling. A 429 response includes `Retry-After` and the standard five-field error body.
 For the supplied flow script, run the server with ACCESS_TOKEN_TTL_SECONDS=3 so the expiry step completes quickly, then run ash starter/auth-flow.sh.

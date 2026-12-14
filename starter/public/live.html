@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Addis Eats live orders</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      body {
+        font:
+          16px system-ui,
+          sans-serif;
+        max-width: 1050px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #172033;
+      }
+      h1 {
+        margin-bottom: 0.25rem;
+      }
+      .panes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      section {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 1rem;
+      }
+      label {
+        display: block;
+        margin: 0.7rem 0 0.2rem;
+        font-size: 0.9rem;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 0.5rem;
+        max-width: 100%;
+      }
+      input {
+        width: calc(100% - 1.2rem);
+      }
+      button {
+        margin-top: 0.7rem;
+        cursor: pointer;
+      }
+      pre {
+        background: #0f172a;
+        color: #dbeafe;
+        padding: 0.8rem;
+        min-height: 8rem;
+        white-space: pre-wrap;
+        border-radius: 6px;
+      }
+      .status {
+        font-weight: 700;
+      }
+      @media (max-width: 700px) {
+        .panes {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live Orders</h1>
+    <p>
+      Sign in two accounts, watch an order, then change its status as staff.
+    </p>
+    <div class="panes">
+      <section>
+        <h2>Account A</h2>
+        <label>Email</label
+        ><input id="email-a" value="customer.one@example.test" />
+        <label>Password</label
+        ><input id="password-a" type="password" value="CustomerOne-D62-Test!" />
+        <button id="login-a">Sign in and connect</button>
+        <label>Order to watch</label
+        ><input id="order-a" type="number" value="1" min="1" />
+        <button id="watch-a">Watch order</button>
+        <pre id="log-a" aria-live="polite"></pre>
+      </section>
+      <section>
+        <h2>Account B (try another customer's order)</h2>
+        <label>Email</label
+        ><input id="email-b" value="customer.two@example.test" />
+        <label>Password</label
+        ><input id="password-b" type="password" value="CustomerTwo-D62-Test!" />
+        <button id="login-b">Sign in and connect</button>
+        <label>Order to watch</label
+        ><input id="order-b" type="number" value="1" min="1" />
+        <button id="watch-b">Watch order</button>
+        <pre id="log-b" aria-live="polite"></pre>
+      </section>
+    </div>
+    <section>
+      <h2>Change a status (staff)</h2>
+      <label>Staff email</label
+      ><input id="staff-email" value="staff@example.test" />
+      <label>Staff password</label
+      ><input id="staff-password" type="password" value="Staff-D62-Test!" />
+      <button id="staff-login">Sign in staff</button>
+      <label>New status</label>
+      <select id="new-status">
+        <option>CONFIRMED</option>
+        <option>PREPARING</option>
+        <option>READY</option>
+        <option>ON_THE_WAY</option>
+        <option>DELIVERED</option>
+        <option>CANCELLED</option>
+      </select>
+      <button id="patch">PATCH order 1</button>
+      <pre id="patch-log" aria-live="polite"></pre>
+    </section>
+    <script>
+      const sockets = { a: null, b: null };
+      const tokens = { a: null, b: null };
+      const log = (id, message) => {
+        const node = document.getElementById(id);
+        node.textContent += `${new Date().toLocaleTimeString()} ${message}\n`;
+        node.scrollTop = node.scrollHeight;
+      };
+      async function connect(which) {
+        const email = document.getElementById(`email-${which}`).value;
+        const password = document.getElementById(`password-${which}`).value;
+        const response = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        if (!response.ok) throw new Error(`Login failed (${response.status})`);
+        const { accessToken } = await response.json();
+        tokens[which] = accessToken;
+        if (sockets[which]) sockets[which].disconnect();
+        const socket = io('/orders', {
+          auth: { token: accessToken },
+          reconnection: true,
+        });
+        sockets[which] = socket;
+        socket.on('connect', () => {
+          log(`log-${which}`, `connected as ${email}`);
+          const watched = document.getElementById(`order-${which}`).value;
+          if (watched) {
+            watch(which, watched);
+            fetch(`/api/v1/orders/${watched}`, {
+              headers: { Authorization: `Bearer ${tokens[which]}` },
+            })
+              .then(async (reply) => ({ reply, body: await reply.json() }))
+              .then(({ reply, body }) =>
+                log(
+                  `log-${which}`,
+                  reply.ok
+                    ? `fresh fetch after connect: order ${body.id} is ${body.status}`
+                    : `fresh fetch failed (${reply.status})`,
+                ),
+              )
+              .catch((error) =>
+                log(`log-${which}`, `fresh fetch failed: ${error.message}`),
+              );
+          }
+        });
+        socket.on('disconnect', (reason) =>
+          log(`log-${which}`, `disconnected: ${reason}`),
+        );
+        socket.on('connect_error', (error) =>
+          log(`log-${which}`, `connection rejected: ${error.message}`),
+        );
+        socket.on('exception', (error) =>
+          log(
+            `log-${which}`,
+            `watch denied: ${error.message || JSON.stringify(error)}`,
+          ),
+        );
+        socket.on('order.status-changed', (event) =>
+          log(
+            `log-${which}`,
+            `LIVE update: order ${event.orderId} is ${event.status}`,
+          ),
+        );
+      }
+      function watch(which, orderId) {
+        if (!sockets[which]?.connected)
+          return log(`log-${which}`, 'not connected');
+        sockets[which].emit(
+          'watchOrder',
+          { orderId: Number(orderId) },
+          (result) => log(`log-${which}`, `watching order ${result.watching}`),
+        );
+      }
+      for (const which of ['a', 'b']) {
+        document.getElementById(`login-${which}`).onclick = () =>
+          connect(which).catch((error) => log(`log-${which}`, error.message));
+        document.getElementById(`watch-${which}`).onclick = () =>
+          watch(which, document.getElementById(`order-${which}`).value);
+      }
+      document.getElementById('patch').onclick = async () => {
+        if (!window.staffToken) return log('patch-log', 'Sign in staff first.');
+        const response = await fetch('/api/v1/orders/1', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${window.staffToken}`,
+          },
+          body: JSON.stringify({
+            status: document.getElementById('new-status').value,
+          }),
+        });
+        const result = await response.json();
+        log(
+          'patch-log',
+          response.ok
+            ? `PATCH saved: order ${result.id} is ${result.status}`
+            : `PATCH failed (${response.status}): ${result.message}`,
+        );
+      };
+      document.getElementById('staff-login').onclick = async () => {
+        try {
+          const response = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: document.getElementById('staff-email').value,
+              password: document.getElementById('staff-password').value,
+            }),
+          });
+          if (!response.ok)
+            throw new Error(`Login failed (${response.status})`);
+          window.staffToken = (await response.json()).accessToken;
+          log('patch-log', 'Staff signed in.');
+        } catch (error) {
+          log('patch-log', error.message);
+        }
+      };
+    </script>
+  </body>
+</html>
