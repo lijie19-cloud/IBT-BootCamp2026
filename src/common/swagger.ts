@@ -1,8 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { appConfig } from '../config/configuration.js';
 
-export function configureSwagger(app: INestApplication, nodeEnv = process.env.NODE_ENV): void {
-  if (nodeEnv === 'production') return;
+export function configureSwagger(app: INestApplication): void {
+  if (appConfig.isProduction) return;
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Addis Eats API')

@@ -18,4 +18,5 @@ export const ORDERS: Order[] = [
   { id: 12, restaurantId: 4, customerId: customerTwo, courierId: null, customerName: 'Eden', area: 'Megenagna', status: 'CONFIRMED', totalSantim: 58000 },
   { id: 13, restaurantId: 1, customerId: customerOne, courierId: null, customerName: 'Nati', area: 'Bole', status: 'PREPARING', totalSantim: 44500 },
   { id: 14, restaurantId: 2, customerId: customerTwo, courierId: null, customerName: 'Aster', area: 'Kazanchis', status: 'PENDING', totalSantim: 63000 },
+  { id: 15, restaurantId: 1, customerId: customerTwo, courierId: null, customerName: 'Dawit', area: 'Bole', status: 'CANCELLED', totalSantim: 24000 },
 ];

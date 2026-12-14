@@ -1,9 +1,10 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Redis } from 'ioredis';
+import { appConfig } from '../config/configuration.js';
 
 @Injectable()
 export class RedisConnection implements OnModuleDestroy {
-  readonly client = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', {
+  readonly client = new Redis(appConfig.redisUrl, {
     maxRetriesPerRequest: null,
     enableReadyCheck: true,
   });

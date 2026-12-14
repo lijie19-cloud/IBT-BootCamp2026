@@ -6,9 +6,10 @@ import { USER_REPOSITORY } from './user.repository.js';
 import type { UserRepository } from './user.repository.js';
 import { toSafeUser, type User, type UserRole } from './user.types.js';
 import { ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET } from './token-secrets.js';
+import { appConfig } from '../config/configuration.js';
 
 const INVALID_CREDENTIALS = 'Invalid email or password';
-const accessTokenTtlSeconds = Number(process.env.ACCESS_TOKEN_TTL_SECONDS) || 15 * 60;
+const accessTokenTtlSeconds = appConfig.accessTokenTtlSeconds;
 
 @Injectable()
 export class AuthService {

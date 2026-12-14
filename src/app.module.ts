@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { loggerModule } from './common/logging/logger.config.js';
+import { AppConfigModule } from './config/config.module.js';
+import { appConfig } from './config/configuration.js';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -25,13 +28,16 @@ import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { EventLoopLagService } from './common/logging/event-loop-lag.service.js';
 import { BlockController } from './blocking/block.controller.js';
 import { RedisConnectionModule } from './queue/redis.module.js';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { PinoLogger } from 'nestjs-pino';
 
 @Module({
   imports: [
+    AppConfigModule,
     loggerModule,
     EventEmitterModule.forRoot(),
     BullModule.forRoot({
-      connection: { url: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379' },
+      connection: { url: appConfig.redisUrl },
     }),
     ScheduleModule.forRoot(),
     RedisConnectionModule,
@@ -49,12 +55,15 @@ import { RedisConnectionModule } from './queue/redis.module.js';
     AppService,
     EventLoopLagService,
     ParseAreaPipe,
+    // Request pipeline: throttle, authenticate, authorize, then observe and bound it.
+    { provide: APP_GUARD, useClass: SecurityThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: OrderPolicyGuard },
-    { provide: APP_GUARD, useClass: SecurityThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },
+    { provide: APP_FILTER, useFactory: (logger: PinoLogger) => new AllExceptionsFilter(logger), inject: [PinoLogger] },
+    { provide: APP_PIPE, useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }) },
   ],
 })
 export class AppModule {}

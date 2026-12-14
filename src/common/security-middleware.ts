@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import express from 'express';
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 import { RequestIdMiddleware } from './middleware/request-id.middleware.js';
+import { appConfig } from '../config/configuration.js';
 
 export const MAX_BODY_SIZE = '100kb';
 
@@ -11,8 +12,7 @@ export function configureSecurityMiddleware(app: INestApplication): void {
   expressApp.disable('x-powered-by');
   app.use(helmet());
 
-  const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000')
-    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  const allowedOrigins = appConfig.corsOrigins;
   app.enableCors({
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) =>
       callback(null, !origin || allowedOrigins.includes(origin)),

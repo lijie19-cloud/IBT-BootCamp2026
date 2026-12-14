@@ -1,47 +1,67 @@
 # Addis Eats API
 
-## Authorization rules
+NestJS REST API capstone for Addis Eats. It demonstrates restaurant and dish discovery, customer orders, role-based access, uploads, notifications, real-time order events, and asynchronous support triage.
 
-Order authorization and 403/404 behavior are documented in [api-standard.md](docs/api-standard.md) and [starter/rules.md](starter/rules.md). Local and test startup seed the four role fixtures plus a second customer; production startup skips them. These deterministic accounts and their test-only passwords are defined in `src/auth/users.seed.ts`.
+## Requirements
 
-To verify the 24 role/rule combinations, start the API in local mode, then run `bash starter/authz-matrix.sh`. The matrix changes seeded order statuses, so restart the API before running it again. It needs `bash`, `curl`, and `jq`; set `BASE_URL` to use another local API address.
+- Node.js 22 or newer and npm.
+- Docker Desktop with Compose, for Redis.
+- Git.
 
-NestJS API for Addis Eats. Protected endpoints use short-lived bearer access tokens. Create an account with `POST /api/v1/auth/register`, then send the returned `accessToken` as `Authorization: Bearer <token>`. Public endpoints include restaurant listings and the authentication routes.
+## Getting started
 
-Set `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` to different, strong random values before starting in production. `.env.example` contains empty placeholders; local development generates ephemeral process-only values when either is unset, so tokens stop working after a restart.
+```powershell
+git clone <repository-url> addis-eats-api
+cd addis-eats-api
+Copy-Item .env.example .env
+docker compose up -d redis
+npm ci
+npm run seed
+npm run start:dev
+```
 
-`POST /api/v1/auth/login` accepts an email and password and returns an access token and rotating refresh token. `POST /api/v1/auth/refresh` accepts `{ "refreshToken": "..." }`, verifies its stored SHA-256 hash, and rotates both tokens. `GET /api/v1/auth/me` returns the authenticated user's safe profile. Passwords are stored using Argon2id; password and refresh hashes are never returned.
+The API listens on `http://localhost:3000`. The seed command builds the project and verifies that the deterministic local fixtures can be applied twice. The in-memory repositories initialize the same fixtures each time the API starts. Redis stores BullMQ jobs and support message state. To stop Redis, run `docker compose down`.
 
-Order deletion remains restricted to users with the `staff` role. Swagger UI is available at `/docs` outside production, with bearer authentication documented in the OpenAPI document at `/docs-json`.
+For a clean-clone check, follow these commands in a new folder with no existing `.env`, `node_modules`, or Redis container. The same Newman run described under Testing is the final check; do not rely on values exported in your current shell.
 
-Pino logs redact authorization headers and password/token fields. Request IDs are returned in `x-request-id` and included in request logs.
+## Accounts
 
-## Live order status
+Local and test environments seed these synthetic accounts. Do not use them outside local development.
 
-Connect to the Socket.IO `/orders` namespace with the access token in `auth.token`. Authenticated sockets join their `user:{id}` room; restaurant accounts also join `restaurant:{id}`. Send `watchOrder` with `{ "orderId": 1 }` to request an order room. The gateway checks `OrderPolicy` first and returns the same `Order not found` response for missing and unauthorized orders.
+| Email | Role | Password |
+|---|---|---|
+| `customer.one@example.test` | customer | `CustomerOne-D62-Test!` |
+| `customer.two@example.test` | customer | `CustomerTwo-D62-Test!` |
+| `courier@example.test` | courier | `Courier-D62-Test!` |
+| `restaurant@example.test` | restaurant | `Restaurant-D62-Test!` |
+| `staff@example.test` | staff | `Staff-D62-Test!` |
 
-After a status PATCH persists, `OrdersService` emits the `order.status-changed` application event. The gateway forwards that fact to the order and restaurant rooms. Open `/live.html` on the running API to use the two-account client: customer one can watch seeded order 1, customer two is denied, and staff can PATCH status to show the live update. Reconnects rejoin account rooms, reissue the current watch, and fetch the current order status.
+## Testing
 
-Security middleware uses Helmet (including HSTS), an explicit comma-separated `CORS_ORIGINS` allowlist, a 100 KB request-body limit, and a 300 requests/minute default throttle. Registration, login, and refresh are limited to 5 requests/minute per client IP; the public restaurant collection allows up to 500 reads/minute to meet catalog traffic needs. `GET /api/v1/health` is exempt from throttling. A 429 response includes `Retry-After` and the standard five-field error body.
-For the supplied flow script, run the server with ACCESS_TOKEN_TTL_SECONDS=3 so the expiry step completes quickly, then run ash starter/auth-flow.sh.
-# Support message triage
+With Redis running and the API available in a second terminal:
 
-`POST /api/v1/support-messages` accepts a message and returns `201 Created` with an ID and a pending triage result. Classification runs after the response, and `GET /api/v1/support-messages/:id` returns the latest status/result. Support messages and queue state are stored in Redis so they survive API restarts. Configure `REDIS_URL` before starting the API. Redis is required for order creation because the API only accepts an order after its confirmation job is persisted; if enqueueing fails, the in-memory order is rolled back and the request fails with 503.
+```powershell
+npm test
+npm run test:e2e
+npm run postman:test
+bash starter/audit.sh
+```
 
-Without `AI_PROVIDER_TOKEN`, triage uses `FakeAiService` and makes no network requests. Set `AI_PROVIDER_TOKEN` to enable the OpenAI-compatible provider; optionally set `AI_PROVIDER_URL` and `AI_MODEL`. Provider calls have a 4 second timeout and a `max_tokens` ceiling of 128. Provider failures retry five times with exponential backoff before the record is marked for manual review.
+`npm run postman:test` runs the checked-in collection with Newman against `http://localhost:3000`, writes a local HTML report under `postman/reports`, and exits nonzero on a failed assertion. The generated report and local environment file are ignored by Git. `npm run seed` is safe to repeat.
 
-The system prompt is loaded at startup from `prompts/triage.system.md`. Customer name and phone fields are never sent to the classifier; names, phone numbers, and email addresses appearing in the message are redacted before classification.
+## API documentation
 
-Malformed/non-JSON output, an unsupported category, invalid result fields, or provider errors all produce the same safe result: category `other`, confidence `0`, `fallback: true`, and a manual-review reason. The accepted categories are `order_status`, `delivery`, `payment`, `account`, `food_quality`, and `other`.
+Swagger UI is at `http://localhost:3000/docs` in local development. `openapi.json` is the checked-in API contract. Protected HTTP routes use `Authorization: Bearer <accessToken>`. Login and registration are under `/api/v1/auth`; health is `/api/v1/health`.
 
-Run `npm run triage:score` to evaluate `starter/triage.cases.json` against the offline fake. It prints the score and checks the six prompt-injection examples.
+## Architecture
 
-## Background jobs and event-loop demo
+`AppModule` composes the feature modules and declares the request pipeline in order: throttle, authenticate, authorize, log, time out, normalize errors, and validate input. `src/config/configuration.ts` loads `.env`, validates settings at startup, and is the only source file that reads `process.env`. `INVENTORY.md` lists the fourteen concerns and owners; [docs/module-graph.md](docs/module-graph.md) shows the module imports. The photographed hand-drawn graph belongs alongside that source diagram when available.
 
-Start Redis before the API (`REDIS_URL=redis://127.0.0.1:6379`). Order confirmations, support triage, and the weekly orphan sweep run on BullMQ workers with five attempts and exponential backoff. Jobs remain in Redis after completion or failure for inspection. Every worker logs completed and failed jobs with the job ID, attempt count, and duration. The console mailer writes a stable idempotency-keyed file under `tmp/mail`, and the notification worker records successful order confirmation keys in Redis.
+## Decisions and known gaps
 
-The scheduler enqueues `sweep-orphans` at midnight each Sunday in `Africa/Addis_Ababa`; the worker removes only unreferenced local uploads older than one hour. Date-based job IDs deduplicate scheduler ticks across API instances. `npm run start:prod` enables Nest shutdown hooks; a graceful SIGTERM drains active workers, while a forced process kill leaves BullMQ jobs to be recovered and retried after the stalled-job lock expires.
+- Currency amounts are integer santim; formatting goes through `src/common/format-etb.ts`.
+- Reading another customer's order returns 404 so callers cannot distinguish a missing order from one they may not access.
+- Jobs are persisted before an order request succeeds; Redis is therefore required for order creation.
+- Local fixture accounts are not created in production. Production startup requires distinct token secrets of at least 32 characters.
 
-Event-loop delay is logged every ten seconds as mean and p99 milliseconds. Compare `GET /api/v1/block/blocking?ms=1000` with `GET /api/v1/block/worker?ms=1000`; the first intentionally blocks the request thread, while the second runs the same delay on a worker thread. Both demo routes are public and capped at ten seconds.
-
-Set `MAILER_MODE=broken` to exercise the five-attempt retry and failed-job path, then restore `MAILER_MODE=console` and restart the API. Run `bash starter/job-matrix.sh` for the eight-scenario manual acceptance walkthrough.
+See [GAPS.md](GAPS.md) for five current limitations and their reasons. The API's route and authorization conventions are in [docs/api-standard.md](docs/api-standard.md).

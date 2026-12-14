@@ -131,6 +131,13 @@
       }
     },
     "/api/v1/restaurants": {
+      "options": {
+        "operationId": "CorsMiddleware_preflight_v1",
+        "parameters": [{ "name": "Origin", "in": "header", "required": true, "schema": { "type": "string" } }, { "name": "Access-Control-Request-Method", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Allowed CORS preflight." }, "404": { "description": "Origin is not allowlisted." } },
+        "summary": "Check a CORS preflight",
+        "tags": ["system"]
+      },
       "get": {
         "operationId": "RestaurantsController_findAll_v1",
         "parameters": [],
@@ -255,12 +262,55 @@
           },
           "404": {
             "description": "No dish exists with this ID."
-          },
-          "500": {
-            "description": "An unexpected server error occurred."
           }
         },
         "summary": "Get a dish by ID",
+        "tags": [
+          "dishes"
+        ]
+      },
+      "patch": {
+        "operationId": "DishesController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "priceSantim": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dish was updated."
+          },
+          "400": {
+            "description": "The body or dish ID is invalid."
+          },
+          "404": {
+            "description": "The dish is not on the authenticated restaurant menu."
+          }
+        },
+        "summary": "Edit a dish on the authenticated restaurant menu",
         "tags": [
           "dishes"
         ]
@@ -639,6 +689,104 @@
         "summary": "Delete an order (staff role required)",
         "tags": [
           "orders"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "AppController_health_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Health status."
+          }
+        },
+        "summary": "Read the health status",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/docs": {
+      "get": {
+        "operationId": "SwaggerModule_setup_v1",
+        "parameters": [],
+        "responses": { "200": { "description": "Interactive API documentation outside production." }, "404": { "description": "Documentation is not exposed in production." } },
+        "summary": "Open the API documentation outside production",
+        "tags": ["system"]
+      }
+    },
+    "/api/v1/support-messages": {
+      "post": {
+        "operationId": "SupportController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "customerName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Queued for asynchronous triage."
+          },
+          "400": {
+            "description": "The message is invalid."
+          }
+        },
+        "summary": "Submit a support message for asynchronous triage",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/support-messages/{id}": {
+      "get": {
+        "operationId": "SupportController_find_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest triage status and result."
+          },
+          "404": {
+            "description": "The support message was not found."
+          }
+        },
+        "summary": "Read support triage status",
+        "tags": [
+          "support"
         ]
       }
     }

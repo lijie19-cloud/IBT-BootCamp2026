@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { AiClassificationInput, AiClassificationOutput, AiService } from './ai.types.js';
+import { appConfig } from '../config/configuration.js';
 
 const MAX_TOKENS = 128;
 const PROVIDER_TIMEOUT_MS = 4_000;
@@ -7,7 +8,7 @@ const PROVIDER_TIMEOUT_MS = 4_000;
 @Injectable()
 export class ProviderAiService implements AiService {
   private readonly logger = new Logger(ProviderAiService.name);
-  private readonly token = process.env.AI_PROVIDER_TOKEN;
+  private readonly token = appConfig.aiProviderToken;
 
   async classify(input: AiClassificationInput): Promise<AiClassificationOutput> {
     if (!this.token) throw new ServiceUnavailableException('AI provider token is not configured');
@@ -17,7 +18,7 @@ export class ProviderAiService implements AiService {
     let outputTokens = 0;
     try {
       const response = await fetch(
-        process.env.AI_PROVIDER_URL ?? 'https://api.openai.com/v1/chat/completions',
+        appConfig.aiProviderUrl,
         {
           method: 'POST',
           headers: {
@@ -26,7 +27,7 @@ export class ProviderAiService implements AiService {
           },
           signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
           body: JSON.stringify({
-            model: process.env.AI_MODEL ?? 'gpt-4o-mini',
+            model: appConfig.aiModel,
             max_tokens: MAX_TOKENS,
             temperature: 0,
             response_format: { type: 'json_object' },

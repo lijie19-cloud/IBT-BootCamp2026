@@ -1,11 +1,12 @@
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
+import { appConfig } from '../../config/configuration.js';
 
-const isDevelopment = process.env.NODE_ENV === 'development';
+const isDevelopment = appConfig.nodeEnv === 'development';
 
 export const loggerModule = LoggerModule.forRoot({
   pinoHttp: {
-    level: process.env.LOG_LEVEL || 'info',
+    level: appConfig.logLevel,
     genReqId: (request, response) => {
       const suppliedId = request.headers['x-request-id'];
       const requestId = typeof suppliedId === 'string' && suppliedId.trim()

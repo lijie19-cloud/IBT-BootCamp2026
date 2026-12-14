@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { appConfig } from './config/configuration.js';
 
 @Injectable()
 export class AppService {
@@ -7,8 +8,7 @@ export class AppService {
   }
 
   async getSlow(): Promise<string> {
-    const configuredDelay = Number(process.env.SLOW_DELAY_MS);
-    const delayMs = Number.isFinite(configuredDelay) && configuredDelay > 0 ? configuredDelay : 6000;
+    const delayMs = appConfig.slowDelayMs;
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     return `Finished after ${delayMs}ms`;
   }

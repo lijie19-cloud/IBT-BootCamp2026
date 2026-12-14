@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { Injectable } from '@nestjs/common';
+import { appConfig } from '../config/configuration.js';
 
 export const STORAGE_SERVICE = Symbol('STORAGE_SERVICE');
 
@@ -28,9 +29,7 @@ export function resolveStoragePath(root: string, key: string): string {
 
 @Injectable()
 export class LocalStorageService implements StorageService {
-  private readonly root = resolve(
-    process.env.UPLOADS_DIR ?? resolve(process.cwd(), 'uploads'),
-  );
+  private readonly root = resolve(appConfig.uploadsDir);
 
   async store(key: string, contents: Buffer): Promise<void> {
     const path = resolveStoragePath(this.root, key);

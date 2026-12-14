@@ -16,16 +16,12 @@ import { OrderPolicy } from './order.policy.js';
 import { OrdersService } from './orders.service.js';
 import type { OrderStatusChangedEvent } from './order.events.js';
 import { WsAuthService } from './ws-auth.js';
+import { appConfig } from '../config/configuration.js';
 
 type OrdersSocket = Socket & { data: { user?: SafeUser } };
 type WatchOrderPayload = { orderId?: number | string };
 
-const wsOrigins = (
-  process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000'
-)
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const wsOrigins = appConfig.corsOrigins;
 const ORDER_NOT_FOUND = { status: 'error', message: 'Order not found' };
 
 @WebSocketGateway({

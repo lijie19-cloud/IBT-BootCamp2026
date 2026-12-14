@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import type { User } from './user.types.js';
 import type { UserRepository } from './user.repository.js';
 import { AUTHZ_SEED_USERS } from './users.seed.js';
+import { appConfig } from '../config/configuration.js';
 
 @Injectable()
 export class InMemoryUserRepository implements UserRepository, OnModuleInit {
@@ -11,8 +12,13 @@ export class InMemoryUserRepository implements UserRepository, OnModuleInit {
   private readonly idsByEmail = new Map<string, string>();
 
   async onModuleInit(): Promise<void> {
-    if (process.env.NODE_ENV === 'production') return;
+    if (appConfig.isProduction) return;
+    await this.seedFixtures();
+  }
+
+  async seedFixtures(): Promise<void> {
     for (const fixture of AUTHZ_SEED_USERS) {
+      if (await this.findByEmail(fixture.email)) continue;
       // Low-cost hashes are for synthetic local/test fixtures only. Real user
       // passwords continue to use AuthService's production Argon2id settings.
       const passwordHash = await argon2.hash(fixture.password, {

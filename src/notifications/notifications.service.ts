@@ -11,6 +11,7 @@ import type { RestaurantRepository } from '../restaurants/restaurant.repository.
 import { USER_REPOSITORY } from '../auth/user.repository.js';
 import type { UserRepository } from '../auth/user.repository.js';
 import type { Order } from '../orders/order.types.js';
+import { appConfig } from '../config/configuration.js';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
 const htmlTemplateUrl = new URL('./templates/order-confirmed.html', import.meta.url);
@@ -63,7 +64,7 @@ export class NotificationsService {
     const textLines = lines.map((line) =>
       `${line.quantity} × ${line.name} — ${formatEtb(line.priceSantim * line.quantity)}`,
     ).join('\n');
-    const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const appUrl = appConfig.appUrl.replace(/\/$/, '');
     const orderUrl = `${appUrl}/api/v1/orders/${order.id}`;
     const safeValues = {
       customerName: escapeHtml(order.customerName), restaurantName: escapeHtml(restaurant.name),

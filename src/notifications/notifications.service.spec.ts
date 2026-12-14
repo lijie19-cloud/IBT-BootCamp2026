@@ -19,6 +19,7 @@ const order: Order = {
 };
 
 function serviceWith(mailer: MailerService) {
+  const queue = { add: vi.fn().mockResolvedValue({ id: 'order-confirmed-42' }) };
   const users = {
     findById: vi.fn().mockResolvedValue({ id: 'owner-1', email: 'selam@example.test' }),
   } as unknown as UserRepository;
@@ -27,7 +28,8 @@ function serviceWith(mailer: MailerService) {
   } as unknown as RestaurantRepository;
   const logger = { info: vi.fn(), error: vi.fn() };
   return {
-    service: new NotificationsService(mailer, users, restaurants, logger as unknown as PinoLogger),
+    service: new NotificationsService(queue as never, mailer, users, restaurants, logger as unknown as PinoLogger),
+    queue,
     logger,
   };
 }
@@ -37,8 +39,7 @@ describe('NotificationsService', () => {
     const send = vi.fn<(input: SendMailInput) => Promise<void>>().mockResolvedValue();
     const { service } = serviceWith({ send });
 
-    await service.orderPlaced(order);
-    await service.orderPlaced(order);
+    await service.deliverOrderConfirmation(order, 'order-confirmed:42');
 
     expect(send).toHaveBeenCalledTimes(1);
     const message = send.mock.calls[0]![0];
@@ -52,15 +53,11 @@ describe('NotificationsService', () => {
     }
   });
 
-  it('catches a broken mailer without exposing an email address in the log', async () => {
-    const { service, logger } = serviceWith(new BrokenMailerService());
+  it('propagates a mailer failure without exposing an email address', async () => {
+    const { service } = serviceWith(new BrokenMailerService());
 
-    await expect(service.orderPlaced(order)).resolves.toBeUndefined();
+    await expect(service.deliverOrderConfirmation(order, 'order-confirmed:42')).rejects.toThrow('Mail provider unavailable');
 
-    expect(logger.error).toHaveBeenCalledWith(
-      { orderId: 42, errorName: 'Error' },
-      'Order confirmation could not be sent',
-    );
     expect(maskEmail('selam@example.test')).toBe('sel***@example.test');
   });
 });
