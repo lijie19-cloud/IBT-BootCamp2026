@@ -13,16 +13,16 @@ export class SupportController {
   @Post()
   @ApiOperation({ summary: 'Submit a support message for asynchronous triage' })
   @ApiCreatedResponse({ description: 'Accepted immediately with a manual-review fallback while classification runs.' })
-  create(@Body() body: CreateSupportMessageDto) {
-    const record = this.support.create(body);
+  async create(@Body() body: CreateSupportMessageDto) {
+    const record = await this.support.create(body);
     return { id: record.id, status: record.status, triage: record.triage, createdAt: record.createdAt };
   }
 
   @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Read a support message and its latest triage result' })
-  find(@Param('id') id: string) {
-    const record = this.support.find(id);
+  async find(@Param('id') id: string) {
+    const record = await this.support.find(id);
     if (!record) throw new NotFoundException('Support message not found');
     return { id: record.id, status: record.status, triage: record.triage, createdAt: record.createdAt };
   }

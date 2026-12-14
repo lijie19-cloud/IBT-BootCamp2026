@@ -17,6 +17,7 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
 
   configureSecurityMiddleware(app);
+  app.enableShutdownHooks();
   app.useStaticAssets(resolve(import.meta.dirname, '../starter/public'));
 
   app.setGlobalPrefix('api');

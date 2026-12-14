@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ConsoleMailerService, MAILER } from './mailer.service.js';
+import { BrokenMailerService, ConsoleMailerService, MAILER } from './mailer.service.js';
 
 @Module({
-  providers: [{ provide: MAILER, useClass: ConsoleMailerService }],
+  providers: [{
+    provide: MAILER,
+    useFactory: () => process.env.MAILER_MODE === 'broken'
+      ? new BrokenMailerService()
+      : new ConsoleMailerService(),
+  }],
   exports: [MAILER],
 })
 export class MailModule {}

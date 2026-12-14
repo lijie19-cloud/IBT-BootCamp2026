@@ -21,6 +21,7 @@ import {
   RestaurantClosedError,
   RestaurantNotFoundForOrdersError,
 } from './orders.errors.js';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
@@ -42,7 +43,7 @@ export class OrdersService {
     private readonly events: EventEmitter2,
   ) {}
 
-  create(dto: CreateOrderDto, customerId: string): Order {
+  async create(dto: CreateOrderDto, customerId: string): Promise<Order> {
     // Guard 1: establish that the requested restaurant exists.
     const restaurant = this.restaurantRepository.byId(dto.restaurantId);
     if (!restaurant)
@@ -92,9 +93,13 @@ export class OrdersService {
       { requestId: requestContext.getStore()?.requestId, orderId: order.id },
       'Order created',
     );
-    setImmediate(() => {
-      void this.notifications.orderPlaced(order);
-    });
+    try {
+      await this.notifications.orderPlaced(order);
+    } catch (error) {
+      this.orderRepository.remove(order.id);
+      this.logger.error({ orderId: order.id }, 'Order rolled back because notification could not be queued');
+      throw new ServiceUnavailableException('Order could not be accepted; please retry');
+    }
     return order;
   }
 

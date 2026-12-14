@@ -19,22 +19,35 @@ import { SecurityThrottlerGuard } from './common/guards/security-throttler.guard
 import { UploadsModule } from './uploads/uploads.module.js';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { SupportModule } from './support/support.module.js';
+import { BullModule } from '@nestjs/bullmq';
+import { ScheduleModule } from '@nestjs/schedule';
+import { MaintenanceModule } from './maintenance/maintenance.module.js';
+import { EventLoopLagService } from './common/logging/event-loop-lag.service.js';
+import { BlockController } from './blocking/block.controller.js';
+import { RedisConnectionModule } from './queue/redis.module.js';
 
 @Module({
   imports: [
     loggerModule,
     EventEmitterModule.forRoot(),
+    BullModule.forRoot({
+      connection: { url: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379' },
+    }),
+    ScheduleModule.forRoot(),
+    RedisConnectionModule,
     AuthModule,
     RestaurantsModule,
     DishesModule,
     OrdersModule,
     UploadsModule,
     SupportModule,
+    MaintenanceModule,
     ThrottlerModule.forRoot([{ name: 'default', limit: 300, ttl: 60_000 }]),
   ],
-  controllers: [AppController],
+  controllers: [AppController, BlockController],
   providers: [
     AppService,
+    EventLoopLagService,
     ParseAreaPipe,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

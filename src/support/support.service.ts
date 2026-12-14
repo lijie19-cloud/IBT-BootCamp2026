@@ -6,6 +6,9 @@ import { AI_SERVICE, type AiService, type TriageCategory } from '../ai/ai.types.
 import { TriagePromptService } from '../ai/triage-prompt.service.js';
 import { CreateSupportMessageDto } from './dto/create-support-message.dto.js';
 import { TriageResultDto } from './dto/triage-result.dto.js';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { RedisConnection } from '../queue/redis.connection.js';
 
 export interface SupportMessageRecord {
   id: string;
@@ -27,14 +30,14 @@ const FALLBACK: TriageResultDto = {
 @Injectable()
 export class SupportService {
   private readonly logger = new Logger(SupportService.name);
-  private readonly records = new Map<string, SupportMessageRecord>();
-
   constructor(
     @Inject(AI_SERVICE) private readonly ai: AiService,
     private readonly prompt: TriagePromptService,
+    @InjectQueue('support-triage') private readonly queue: Queue,
+    private readonly redisConnection: RedisConnection,
   ) {}
 
-  create(input: CreateSupportMessageDto): SupportMessageRecord {
+  async create(input: CreateSupportMessageDto): Promise<SupportMessageRecord> {
     const id = randomUUID();
     const record: SupportMessageRecord = {
       id,
@@ -45,19 +48,36 @@ export class SupportService {
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
-    this.records.set(id, record);
-    setImmediate(() => void this.classify(record));
+    const redis = this.redisConnection.client;
+    await redis.hset('support-messages', id, JSON.stringify(record));
+    try {
+      await this.queue.add('triage-message', { id }, {
+        jobId: `support-triage-${id}`,
+        attempts: 5,
+        backoff: { type: 'exponential', delay: 1_000 },
+        removeOnComplete: false,
+        removeOnFail: false,
+      });
+    } catch (error) {
+      await redis.hdel('support-messages', id);
+      throw error;
+    }
     return record;
   }
 
-  find(id: string): SupportMessageRecord | undefined {
-    return this.records.get(id);
+  async find(id: string): Promise<SupportMessageRecord | undefined> {
+    const redis = this.redisConnection.client;
+    const stored = await redis.hget('support-messages', id);
+    return stored ? JSON.parse(stored) as SupportMessageRecord : undefined;
   }
 
-  private async classify(record: SupportMessageRecord): Promise<void> {
+  async classify(id: string): Promise<void> {
+    const record = await this.find(id);
+    if (!record || record.status === 'classified') return;
     const startedAt = performance.now();
     let inputTokens = 0;
     let outputTokens = 0;
+    let providerFailure = false;
     try {
       const result = await this.ai.classify({
         systemPrompt: this.prompt.systemPrompt,
@@ -88,16 +108,33 @@ export class SupportService {
           : error instanceof Error && error.message.includes('DTO validation')
             ? 'invalid_result'
             : 'provider_or_classification_error';
+      if (errorType === 'provider_or_classification_error') {
+        providerFailure = true;
+        throw error;
+      }
       this.logger.warn({ errorType }, 'Using support triage fallback');
     } finally {
-      record.status = 'classified';
-      this.logger.log({
-        latency_ms: Math.round(performance.now() - startedAt),
-        input_tokens: inputTokens,
-        output_tokens: outputTokens,
-        fallback: record.triage.fallback,
-      }, 'Support triage complete');
+      if (!providerFailure) {
+        record.status = 'classified';
+        this.logger.log({
+          latency_ms: Math.round(performance.now() - startedAt),
+          input_tokens: inputTokens,
+          output_tokens: outputTokens,
+          fallback: record.triage.fallback,
+        }, 'Support triage complete');
+        const redis = this.redisConnection.client;
+        await redis.hset('support-messages', id, JSON.stringify(record));
+      }
     }
+  }
+
+  async markFallback(id: string): Promise<void> {
+    const record = await this.find(id);
+    if (!record) return;
+    record.status = 'classified';
+    record.triage = { ...FALLBACK };
+    const redis = this.redisConnection.client;
+    await redis.hset('support-messages', id, JSON.stringify(record));
   }
 
   private isCategory(value: string): value is TriageCategory {

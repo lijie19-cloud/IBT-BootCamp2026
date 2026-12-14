@@ -1,4 +1,4 @@
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { Injectable } from '@nestjs/common';
 
@@ -8,6 +8,7 @@ export interface StorageService {
   store(key: string, contents: Buffer): Promise<void>;
   read(key: string): Promise<Buffer>;
   delete(key: string): Promise<void>;
+  listKeys?(): Promise<Array<{ key: string; modifiedAt: number }>>;
 }
 
 export function resolveStoragePath(root: string, key: string): string {
@@ -47,5 +48,28 @@ export class LocalStorageService implements StorageService {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
+  }
+
+  async listKeys(): Promise<Array<{ key: string; modifiedAt: number }>> {
+    const files: Array<{ key: string; modifiedAt: number }> = [];
+    const visit = async (directory: string): Promise<void> => {
+      let entries;
+      try {
+        entries = await readdir(directory, { withFileTypes: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+        throw error;
+      }
+      for (const entry of entries) {
+        const absolute = resolve(directory, entry.name);
+        if (entry.isDirectory()) await visit(absolute);
+        else if (entry.isFile()) {
+          const details = await stat(absolute);
+          files.push({ key: relative(this.root, absolute).split(sep).join('/'), modifiedAt: details.mtimeMs });
+        }
+      }
+    };
+    await visit(this.root);
+    return files;
   }
 }

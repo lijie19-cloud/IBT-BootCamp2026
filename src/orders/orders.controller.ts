@@ -46,9 +46,10 @@ export class OrdersController {
   @ApiResponse({ status: 404, description: 'The restaurant or one of the dishes does not exist.' })
   @ApiResponse({ status: 409, description: 'The restaurant is closed.' })
   @ApiResponse({ status: 422, description: 'A selected dish is not on the restaurant menu.' })
+  @ApiResponse({ status: 503, description: 'The confirmation could not be persisted because the job queue is unavailable.' })
   @ApiResponse({ status: 500, description: 'An unexpected server error occurred.' })
-  create(@Body() dto: CreateOrderDto, @Req() request: OrderRequest, @Res({ passthrough: true }) response: Response) {
-    const order = this.ordersService.create(dto, request.user.id);
+  async create(@Body() dto: CreateOrderDto, @Req() request: OrderRequest, @Res({ passthrough: true }) response: Response) {
+    const order = await this.ordersService.create(dto, request.user.id);
     response.location(`/api/v1/orders/${order.id}`);
     return order;
   }

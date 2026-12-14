@@ -1,5 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { access } from 'node:fs/promises';
 import { Logger } from '@nestjs/common';
 
 export interface SendMailInput {
@@ -30,7 +32,21 @@ export class ConsoleMailerService implements MailerService {
   async send(input: SendMailInput): Promise<void> {
     this.logger.log(`to=${maskEmail(input.to)} subject="${input.subject}"`);
     await mkdir('./tmp/mail', { recursive: true });
-    await writeFile(`./tmp/mail/${randomUUID()}.html`, input.html, 'utf8');
+    const fileName = input.idempotencyKey
+      ? `${createHash('sha256').update(input.idempotencyKey).digest('hex')}.html`
+      : `${randomUUID()}.html`;
+    const path = `./tmp/mail/${fileName}`;
+    try {
+      await access(path);
+      return;
+    } catch {
+      // No prior delivery record exists; create it atomically below.
+    }
+    try {
+      await writeFile(path, input.html, { encoding: 'utf8', flag: 'wx' });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
   }
 }
 

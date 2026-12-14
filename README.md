@@ -26,12 +26,22 @@ Security middleware uses Helmet (including HSTS), an explicit comma-separated `C
 For the supplied flow script, run the server with ACCESS_TOKEN_TTL_SECONDS=3 so the expiry step completes quickly, then run ash starter/auth-flow.sh.
 # Support message triage
 
-`POST /api/v1/support-messages` accepts a message and returns `201 Created` with an ID and a pending triage result. Classification runs after the response, and `GET /api/v1/support-messages/:id` returns the latest status/result. The current exercise implementation stores messages in process memory.
+`POST /api/v1/support-messages` accepts a message and returns `201 Created` with an ID and a pending triage result. Classification runs after the response, and `GET /api/v1/support-messages/:id` returns the latest status/result. Support messages and queue state are stored in Redis so they survive API restarts. Configure `REDIS_URL` before starting the API. Redis is required for order creation because the API only accepts an order after its confirmation job is persisted; if enqueueing fails, the in-memory order is rolled back and the request fails with 503.
 
-Without `AI_PROVIDER_TOKEN`, triage uses `FakeAiService` and makes no network requests. Set `AI_PROVIDER_TOKEN` to enable the OpenAI-compatible provider; optionally set `AI_PROVIDER_URL` and `AI_MODEL`. Provider calls have a 4 second timeout and a `max_tokens` ceiling of 128.
+Without `AI_PROVIDER_TOKEN`, triage uses `FakeAiService` and makes no network requests. Set `AI_PROVIDER_TOKEN` to enable the OpenAI-compatible provider; optionally set `AI_PROVIDER_URL` and `AI_MODEL`. Provider calls have a 4 second timeout and a `max_tokens` ceiling of 128. Provider failures retry five times with exponential backoff before the record is marked for manual review.
 
 The system prompt is loaded at startup from `prompts/triage.system.md`. Customer name and phone fields are never sent to the classifier; names, phone numbers, and email addresses appearing in the message are redacted before classification.
 
 Malformed/non-JSON output, an unsupported category, invalid result fields, or provider errors all produce the same safe result: category `other`, confidence `0`, `fallback: true`, and a manual-review reason. The accepted categories are `order_status`, `delivery`, `payment`, `account`, `food_quality`, and `other`.
 
 Run `npm run triage:score` to evaluate `starter/triage.cases.json` against the offline fake. It prints the score and checks the six prompt-injection examples.
+
+## Background jobs and event-loop demo
+
+Start Redis before the API (`REDIS_URL=redis://127.0.0.1:6379`). Order confirmations, support triage, and the weekly orphan sweep run on BullMQ workers with five attempts and exponential backoff. Jobs remain in Redis after completion or failure for inspection. Every worker logs completed and failed jobs with the job ID, attempt count, and duration. The console mailer writes a stable idempotency-keyed file under `tmp/mail`, and the notification worker records successful order confirmation keys in Redis.
+
+The scheduler enqueues `sweep-orphans` at midnight each Sunday in `Africa/Addis_Ababa`; the worker removes only unreferenced local uploads older than one hour. Date-based job IDs deduplicate scheduler ticks across API instances. `npm run start:prod` enables Nest shutdown hooks; a graceful SIGTERM drains active workers, while a forced process kill leaves BullMQ jobs to be recovered and retried after the stalled-job lock expires.
+
+Event-loop delay is logged every ten seconds as mean and p99 milliseconds. Compare `GET /api/v1/block/blocking?ms=1000` with `GET /api/v1/block/worker?ms=1000`; the first intentionally blocks the request thread, while the second runs the same delay on a worker thread. Both demo routes are public and capped at ten seconds.
+
+Set `MAILER_MODE=broken` to exercise the five-attempt retry and failed-job path, then restore `MAILER_MODE=console` and restart the API. Run `bash starter/job-matrix.sh` for the eight-scenario manual acceptance walkthrough.
