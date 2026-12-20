@@ -38,4 +38,12 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Return the authenticated user' })
   me(@Req() request: AuthRequest) { return request.user; }
+
+  @Post('logout')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke the current refresh token' })
+  logout(@Req() request: AuthRequest): Promise<void> {
+    return this.auth.logout(request.user.id);
+  }
 }

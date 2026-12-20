@@ -7,6 +7,7 @@ import { CreateDishDto } from './dto/create-dish.dto.js';
 import { FindDishesQuery } from './dto/find-dishes-query.dto.js';
 import { UpdateDishDto } from './dto/update-dish.dto.js';
 import type { SafeUser } from '../auth/user.types.js';
+import { DishPolicy } from './dish.policy.js';
 
 import {
   DishNotFoundError,
@@ -17,6 +18,7 @@ export class DishesService {
   constructor(
     private readonly dishRepository: DishRepository,
     private readonly restaurantRepository: RestaurantRepository,
+    private readonly policy: DishPolicy = new DishPolicy(),
   ) {}
 
   findAll(query: FindDishesQuery): Partial<Dish>[] {
@@ -35,6 +37,13 @@ export class DishesService {
     }
 
     return dish;
+  }
+
+  forRestaurant(id: number): Dish[] {
+    if (!this.restaurantRepository.byId(id)) {
+      throw new RestaurantNotFoundForDishError(id);
+    }
+    return this.dishRepository.byRestaurantId(id);
   }
 
   create(dto: CreateDishDto, user: SafeUser): Dish {
@@ -62,7 +71,7 @@ export class DishesService {
 
   update(id: number, dto: UpdateDishDto, user: SafeUser): Dish {
     const dish = this.findOne(id);
-    if (user.restaurantId !== dish.restaurantId) {
+    if (!this.policy.canUpdate(user, dish)) {
       throw new DishNotFoundError(id);
     }
     return this.dishRepository.save({

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 
 import { DishesController } from './dishes.controller.js';
+import { RestaurantDishesController } from './restaurant-dishes.controller.js';
+import { DishPolicy } from './dish.policy.js';
 import { DishesService } from './dishes.service.js';
 
 import { DISH_REPOSITORY, DishRepository } from './dish.repository.js';
@@ -17,9 +19,10 @@ import {
 @Module({
   imports: [RestaurantsModule],
 
-  controllers: [DishesController],
+  controllers: [DishesController, RestaurantDishesController],
 
   providers: [
+    DishPolicy,
     {
       provide: DISH_REPOSITORY,
       useClass: InMemoryDishRepository,
@@ -31,11 +34,12 @@ import {
       useFactory: (
         dishRepository: DishRepository,
         restaurantRepository: RestaurantRepository,
+        policy: DishPolicy,
       ) => {
-        return new DishesService(dishRepository, restaurantRepository);
+        return new DishesService(dishRepository, restaurantRepository, policy);
       },
 
-      inject: [DISH_REPOSITORY, RESTAURANT_REPOSITORY],
+      inject: [DISH_REPOSITORY, RESTAURANT_REPOSITORY, DishPolicy],
     },
   ],
   exports: [DISH_REPOSITORY, DishesService],

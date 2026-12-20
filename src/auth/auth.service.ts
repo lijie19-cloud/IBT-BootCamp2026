@@ -74,6 +74,10 @@ export class AuthService {
     return toSafeUser(user);
   }
 
+  async logout(userId: string): Promise<void> {
+    await this.users.updateRefreshHash(userId, null);
+  }
+
   private async issueTokens(user: User) {
     const payload = {
       sub: user.id,
