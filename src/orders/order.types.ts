@@ -14,7 +14,7 @@ export interface OrderLine {
   readonly dishId: number;
   readonly name: string;
   readonly quantity: number;
-  readonly priceSantim: number;
+  readonly unitPriceSantim: number;
 }
 
 export interface Order {

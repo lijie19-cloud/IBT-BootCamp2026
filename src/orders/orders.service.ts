@@ -32,7 +32,6 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   DELIVERED: [],
   CANCELLED: [],
 };
-
 export class OrdersService {
   constructor(
     private readonly orderRepository: OrderRepository,
@@ -86,7 +85,7 @@ export class OrdersService {
         dishId: line.dishId,
         name: dishes[index]!.name,
         quantity: line.quantity,
-        priceSantim: dishes[index]!.priceSantim,
+        unitPriceSantim: dishes[index]!.priceSantim,
       })),
     });
     this.logger.info(

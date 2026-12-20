@@ -15,7 +15,7 @@ const order: Order = {
   area: 'Bole',
   status: 'PENDING',
   totalSantim: 90_000,
-  lines: [{ dishId: 1, name: 'Doro Wat', quantity: 2, priceSantim: 45_000 }],
+  lines: [{ dishId: 1, name: 'Doro Wat', quantity: 2, unitPriceSantim: 45_000 }],
 };
 
 function serviceWith(mailer: MailerService) {

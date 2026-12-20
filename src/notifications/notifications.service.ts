@@ -59,10 +59,10 @@ export class NotificationsService {
     const lines = order.lines ?? [];
     const htmlLines = lines.map((line) =>
       `<tr><td style="padding:8px 0">${line.quantity} × ${escapeHtml(line.name)}</td>` +
-      `<td align="right" style="padding:8px 0">${formatEtb(line.priceSantim * line.quantity)}</td></tr>`,
+      `<td align="right" style="padding:8px 0">${formatEtb(line.unitPriceSantim * line.quantity)}</td></tr>`,
     ).join('');
     const textLines = lines.map((line) =>
-      `${line.quantity} × ${line.name} — ${formatEtb(line.priceSantim * line.quantity)}`,
+      `${line.quantity} × ${line.name} — ${formatEtb(line.unitPriceSantim * line.quantity)}`,
     ).join('\n');
     const appUrl = appConfig.appUrl.replace(/\/$/, '');
     const orderUrl = `${appUrl}/api/v1/orders/${order.id}`;
