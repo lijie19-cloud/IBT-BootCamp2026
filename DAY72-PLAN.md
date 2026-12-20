@@ -8,8 +8,6 @@ Fourteen items were ranked by impact and dependency. Rows 5 and 6 are removed fr
 | 2 · Order correctness | 5. Capture unit prices; 6. Calculate totals from snapshots; 7. Centralize transitions; 8. Test all 25 selected pairs |
 | 3 · Consistent responses | 9. Paginate restaurants; 10. Paginate dishes; 11. Paginate restaurant dishes; 12. Name money fields with units |
 | 4 · Verification | 13. Update collection assertions; 14. Run collection and checklist |
-| ~~5~~ | Removed from plan |
-| ~~6~~ | Removed from plan |
 
 ## Six delivery items
 

@@ -1,9 +1,10 @@
+import { DISHES } from '../dishes/dishes.seed.js';
 import { AUTHZ_USER_IDS } from '../auth/users.seed.js';
 import type { Order } from './order.types.js';
 
 const { customerOne, customerTwo, courier } = AUTHZ_USER_IDS;
 
-export const ORDERS: Order[] = [
+const orderFixtures: Order[] = [
   { id: 1, restaurantId: 1, customerId: customerOne, courierId: null, customerName: 'Abel', area: 'Bole', status: 'PENDING', totalSantim: 42000 },
   { id: 2, restaurantId: 2, customerId: customerTwo, courierId: null, customerName: 'Hana', area: 'Kazanchis', status: 'CONFIRMED', totalSantim: 56000 },
   { id: 3, restaurantId: 1, customerId: customerOne, courierId: courier, customerName: 'Abel', area: 'Bole', status: 'ON_THE_WAY', totalSantim: 38500 },
@@ -20,3 +21,10 @@ export const ORDERS: Order[] = [
   { id: 14, restaurantId: 2, customerId: customerTwo, courierId: null, customerName: 'Aster', area: 'Kazanchis', status: 'PENDING', totalSantim: 63000 },
   { id: 15, restaurantId: 1, customerId: customerTwo, courierId: null, customerName: 'Dawit', area: 'Bole', status: 'CANCELLED', totalSantim: 24000 },
 ];
+
+// Seeded totals represent historical prices captured when each order was placed.
+export const ORDERS: Order[] = orderFixtures.map((order) => {
+  const dish = DISHES.find((item) => item.restaurantId === order.restaurantId);
+  if (!dish) throw new Error('Seed order restaurant has no menu');
+  return { ...order, lines: [{ dishId: dish.id, name: dish.name, quantity: 1, unitPriceSantim: order.totalSantim }] };
+});

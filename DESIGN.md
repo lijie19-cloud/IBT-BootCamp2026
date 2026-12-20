@@ -179,7 +179,15 @@ flowchart TD
 |---|---|---|
 | `/orders/by-area` duplicates the query-filter design and accepts only Bole; `/orders?area=` accepts unvalidated values. Several 201 routes lack `Location` (`/auth/register`, both image uploads and `/support-messages`). | Day 72 | Replace the filter alias, validate area values, and add/test `Location` on created resources. |
 | `GET /slow` can return 408 and order creation can return 503, but neither code appears in the standard status table. | Day 74 | Add both status definitions and examples to `docs/api-standard.md` and OpenAPI. |
-| The implementation allows `CONFIRMED -> CANCELLED` and `PREPARING -> CANCELLED`, beyond the six-transition contract. | Day 72 | Restrict cancellation to PENDING or revise the contract, then align policy specs and Postman checks. |
+| ~~The implementation allows `CONFIRMED -> CANCELLED` and `PREPARING -> CANCELLED`, beyond the six-transition contract.~~ | Day 72 | ~~Closed with `src/orders/transitions.ts` and its 25-case spec.~~ |
 | Register, login and refresh use action paths; root/slow/block routes and `/live.html` are diagnostics outside the resource model. | Day 74 | Record explicit protocol/diagnostic exceptions or remove sample routes from the public API surface. |
 | Support-message reads are public and have no owner relation. | Day 73 | Decide whether the UUID is an intentional capability or add owner authentication and authorization. |
 
+
+### Day 72 closures
+
+| Divergence found | Plan day | Resolution verified in code |
+|---|---|---|
+| ~~Restaurant menu lacked a scoped read route.~~ | Day 72 | ~~Added `GET /restaurants/:id/dishes`.~~ |
+| ~~Dish ownership was embedded in the service.~~ | Day 72 | ~~Added `DishPolicy` and 12 policy cases.~~ |
+| ~~Catalog collections returned bare arrays.~~ | Day 72 | ~~Added shared pagination and page envelopes.~~ |

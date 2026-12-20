@@ -13,8 +13,9 @@ const cases = [
   { folder: '00 Setup', name: 'Log in as staff and save both tokens.', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: '{{staff_email}}', password: '{{staff_password}}' }, code: 200, shape: 'tokens', save: 'staff' },
   { folder: '00 Setup', name: 'Create a clean customer identity for order enumeration.', method: 'POST', path: '/api/v1/auth/register', auth: noAuth, body: { email: '{{enumeration_email}}', password: '{{attack_password}}' }, code: 201, shape: 'newUser', save: 'enumUser' },
   { folder: '01 Public reads', name: 'Read the health status.', method: 'GET', path: '/api/v1/health', code: 200, shape: 'health' },
-  { folder: '01 Public reads', name: 'List restaurants and capture a restaurant ID.', method: 'GET', path: '/api/v1/restaurants', code: 200, shape: 'array', save: 'restaurant' },
-  { folder: '01 Public reads', name: 'List dishes and capture a dish ID.', method: 'GET', path: '/api/v1/dishes?restaurantId={{restaurant_id}}', code: 200, shape: 'array', save: 'dish' },
+  { folder: '01 Public reads', name: 'List restaurants and capture a restaurant ID.', method: 'GET', path: '/api/v1/restaurants', code: 200, shape: 'page', save: 'restaurant' },
+  { folder: '01 Public reads', name: 'List dishes and capture a dish ID.', method: 'GET', path: '/api/v1/dishes?restaurantId={{restaurant_id}}', code: 200, shape: 'page', save: 'dish' },
+  { folder: '01 Public reads', name: 'List dishes on the selected restaurant menu.', method: 'GET', path: '/api/v1/restaurants/{{restaurant_id}}/dishes', code: 200, shape: 'page' },
   { folder: '01 Public reads', name: 'Read a dish selected from the catalog.', method: 'GET', path: '/api/v1/dishes/{{dish_id}}', code: 200, shape: 'object' },
   { folder: '01 Public reads', name: 'Reject a nonnumeric dish identifier.', method: 'GET', path: '/api/v1/dishes/not-a-number', code: 400, shape: 'error' },
   { folder: '01 Public reads', name: 'Reject a malformed restaurant filter.', method: 'GET', path: '/api/v1/dishes?restaurantId=not-a-number', code: 400, shape: 'error' },
@@ -28,9 +29,9 @@ const cases = [
   { folder: '03 Orders', name: 'Place an order using catalog IDs and capture its ID.', method: 'POST', path: '/api/v1/orders', body: { restaurantId: '{{restaurant_id}}', customerName: 'Postman Customer', area: 'Bole', teleBirrNumber: '0911223344', lines: [{ dishId: '{{dish_id}}', quantity: 1 }] }, code: 201, shape: 'order', save: 'createdOrder' },
   { folder: '03 Orders', name: 'Reject an unsupported order area.', method: 'GET', path: '/api/v1/orders/by-area?area=Atlantis', code: 400, shape: 'error' },
   { folder: '03 Orders', name: 'Reject a customer attempt to delete an order.', method: 'DELETE', path: '/api/v1/orders/{{owned_order_id}}', code: 403, shape: 'error' },
+  { folder: '03 Orders', name: 'List all orders as staff and capture another order ID.', method: 'GET', path: '/api/v1/orders', auth: staffAuth, code: 200, shape: 'page', save: 'otherOrder' },
   { folder: '03 Orders', name: 'Reject a customer reading another customer order.', method: 'GET', path: '/api/v1/orders/{{other_order_id}}', code: 404, shape: 'error' },
   { folder: '03 Orders', name: 'Reject an order list without authentication.', method: 'GET', path: '/api/v1/orders', auth: noAuth, code: 401, shape: 'error' },
-  { folder: '03 Orders', name: 'List all orders as staff and capture another order ID.', method: 'GET', path: '/api/v1/orders', auth: staffAuth, code: 200, shape: 'page', save: 'otherOrder' },
   { folder: '03 Orders', name: 'List orders for the dynamically selected restaurant.', method: 'GET', path: '/api/v1/restaurants/{{restaurant_id}}/orders', code: 200, shape: 'page' },
   { folder: '04 Day 63 attacks', name: 'Enumerate order IDs 1 through 50 and require not found each time.', method: 'GET', path: '/api/v1/orders/{{enumerated_order_id}}', auth: enumAuth, code: 404, shape: 'error', loop: { key: 'order_enum_count', max: 50, idKey: 'enumerated_order_id' } },
   { folder: '04 Day 63 attacks', name: 'Reject registration that tries to assign the staff role.', method: 'POST', path: '/api/v1/auth/register', auth: noAuth, body: { email: 'postman-role-attack@example.test', password: '{{attack_password}}', roles: ['staff'] }, code: 400, shape: 'error' },
@@ -48,6 +49,8 @@ const cases = [
   { folder: '06 Staff and catalog', name: 'Read all orders with the staff token.', method: 'GET', path: '/api/v1/orders', auth: staffAuth, code: 200, shape: 'page' },
   { folder: '06 Staff and catalog', name: 'Reject a staff attempt to create a restaurant menu dish.', method: 'POST', path: '/api/v1/dishes', auth: staffAuth, body: { name: 'Role boundary probe', priceSantim: 1000, restaurantId: '{{restaurant_id}}' }, code: 403, shape: 'error' },
   { folder: '06 Staff and catalog', name: 'Reject a dish update without restaurant ownership.', method: 'PATCH', path: '/api/v1/dishes/{{dish_id}}', body: { name: 'Unauthorized edit' }, code: 403, shape: 'error', auth: customerAuth },
+  { folder: '07 Logout', name: 'Log out the enumeration identity.', method: 'POST', path: '/api/v1/auth/logout', auth: enumAuth, code: 204, shape: 'empty' },
+  { folder: '07 Logout', name: 'Reject a revoked refresh token.', method: 'POST', path: '/api/v1/auth/refresh', auth: noAuth, body: { refreshToken: '{{enumeration_refresh_token}}' }, code: 401, shape: 'error' },
 ];
 
 const folders = new Map();
@@ -61,7 +64,9 @@ for (const testCase of cases) {
   const script = [
     `pm.test('${testCase.code} status - ${testCase.name.replaceAll("'", "\\'")}', function () { ${testCase.shape === 'docs' ? 'const expected = pm.environment.get("api_mode") === "production" ? 404 : 200; pm.response.to.have.status(expected);' : `pm.response.to.have.status(${testCase.code});`} });`,
     `pm.test('${testCase.shape === 'docs' ? 'Mode-specific' : testCase.code < 400 ? 'Success' : 'Refusal'} response shape - ${testCase.name.replaceAll("'", "\\'")}', function () {`,
-    testCase.shape === 'error'
+    testCase.shape === 'empty'
+      ? '  pm.expect(pm.response.text()).to.equal("");'
+      : testCase.shape === 'error'
       ? '  const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);'
       : testCase.shape === 'tokens'
         ? '  const body = pm.response.json(); pm.expect(body.user).to.be.an("object"); pm.expect(body.accessToken).to.be.a("string").and.not.empty; pm.expect(body.refreshToken).to.be.a("string").and.not.empty;'
@@ -92,13 +97,13 @@ for (const testCase of cases) {
   ];
   if (testCase.save === 'customer' || testCase.save === 'staff') {
     const prefix = testCase.save;
-    script.unshift(`if (pm.response.code === ${testCase.code}) { const b = pm.response.json(); pm.environment.set('${prefix}_token', b.accessToken); pm.environment.set('${prefix}_refresh_token', b.refreshToken); }`);
+    script.unshift(`if (pm.response.code === ${testCase.code}) { const b = pm.response.json(); pm.environment.set('${prefix}_token', b.accessToken); pm.environment.set('${prefix}_refresh_token', b.refreshToken); pm.environment.set('${prefix}_id', b.user.id); }`);
   }
-  if (testCase.save === 'enumUser') script.unshift('if (pm.response.code === 201) pm.environment.set("enumeration_token", pm.response.json().accessToken);');
-  if (testCase.save === 'restaurant') script.unshift('if (pm.response.code === 200) pm.environment.set("restaurant_id", pm.response.json()[0].id);');
-  if (testCase.save === 'dish') script.unshift('if (pm.response.code === 200) pm.environment.set("dish_id", pm.response.json()[0].id);');
+  if (testCase.save === 'enumUser') script.unshift('if (pm.response.code === 201) pm.environment.set("enumeration_token", pm.response.json().accessToken); pm.environment.set("enumeration_refresh_token", pm.response.json().refreshToken);');
+  if (testCase.save === 'restaurant') script.unshift('if (pm.response.code === 200) pm.environment.set("restaurant_id", pm.response.json().data[0].id);');
+  if (testCase.save === 'dish') script.unshift('if (pm.response.code === 200) pm.environment.set("dish_id", pm.response.json().data[0].id);');
   if (testCase.save === 'ownedOrder') script.unshift('if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; if (rows.length) pm.environment.set("owned_order_id", rows[0].id); }');
-  if (testCase.save === 'otherOrder') script.unshift('if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => String(x.id) !== String(pm.environment.get("owned_order_id"))); if (other) pm.environment.set("other_order_id", other.id); }');
+  if (testCase.save === 'otherOrder') script.unshift('if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => x.customerId !== pm.environment.get("customer_id")); if (other) pm.environment.set("other_order_id", other.id); }');
   if (testCase.save === 'createdOrder') script.unshift('if (pm.response.code === 201) pm.environment.set("created_order_id", pm.response.json().id);');
   if (testCase.save === 'support') script.unshift('if (pm.response.code === 201) pm.environment.set("support_id", pm.response.json().id);');
   if (testCase.loop) {

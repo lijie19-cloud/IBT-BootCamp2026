@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "The Addis Eats Collection",
-    "description": "Generated from this repository's openapi.json. 39 requests include named status and response-shape assertions; 20 expect refusals.",
+    "description": "Generated from this repository's openapi.json. 42 requests include named status and response-shape assertions; 21 expect refusals.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -170,7 +170,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('customer_token', b.accessToken); pm.environment.set('customer_refresh_token', b.refreshToken); }",
+                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('customer_token', b.accessToken); pm.environment.set('customer_refresh_token', b.refreshToken); pm.environment.set('customer_id', b.user.id); }",
                   "pm.test('200 status - Log in as the seeded customer and save both tokens.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - Log in as the seeded customer and save both tokens.', function () {",
                   "  const body = pm.response.json(); pm.expect(body.user).to.be.an(\"object\"); pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty; pm.expect(body.refreshToken).to.be.a(\"string\").and.not.empty;",
@@ -222,7 +222,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('staff_token', b.accessToken); pm.environment.set('staff_refresh_token', b.refreshToken); }",
+                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('staff_token', b.accessToken); pm.environment.set('staff_refresh_token', b.refreshToken); pm.environment.set('staff_id', b.user.id); }",
                   "pm.test('200 status - Log in as staff and save both tokens.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - Log in as staff and save both tokens.', function () {",
                   "  const body = pm.response.json(); pm.expect(body.user).to.be.an(\"object\"); pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty; pm.expect(body.refreshToken).to.be.a(\"string\").and.not.empty;",
@@ -274,7 +274,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 201) pm.environment.set(\"enumeration_token\", pm.response.json().accessToken);",
+                  "if (pm.response.code === 201) pm.environment.set(\"enumeration_token\", pm.response.json().accessToken); pm.environment.set(\"enumeration_refresh_token\", pm.response.json().refreshToken);",
                   "pm.test('201 status - Create a clean customer identity for order enumeration.', function () { pm.response.to.have.status(201); });",
                   "pm.test('Success response shape - Create a clean customer identity for order enumeration.', function () {",
                   "  const body = pm.response.json(); pm.expect(body.user.id).to.be.a(\"string\"); pm.expect(body.user.roles).to.include(\"customer\"); pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty; pm.expect(body.refreshToken).to.be.a(\"string\").and.not.empty;",
@@ -346,10 +346,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) pm.environment.set(\"restaurant_id\", pm.response.json()[0].id);",
+                  "if (pm.response.code === 200) pm.environment.set(\"restaurant_id\", pm.response.json().data[0].id);",
                   "pm.test('200 status - List restaurants and capture a restaurant ID.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - List restaurants and capture a restaurant ID.', function () {",
-                  "  const body = pm.response.json(); pm.expect(body).to.be.an(\"array\"); pm.expect(body.length).to.be.greaterThan(0);",
+                  "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
                   "});"
                 ]
               }
@@ -387,10 +387,45 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) pm.environment.set(\"dish_id\", pm.response.json()[0].id);",
+                  "if (pm.response.code === 200) pm.environment.set(\"dish_id\", pm.response.json().data[0].id);",
                   "pm.test('200 status - List dishes and capture a dish ID.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - List dishes and capture a dish ID.', function () {",
-                  "  const body = pm.response.json(); pm.expect(body).to.be.an(\"array\"); pm.expect(body.length).to.be.greaterThan(0);",
+                  "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List dishes on the selected restaurant menu.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/restaurants/{{restaurant_id}}/dishes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "restaurants",
+                "{{restaurant_id}}",
+                "dishes"
+              ]
+            },
+            "description": "List dishes on a restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 status - List dishes on the selected restaurant menu.', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Success response shape - List dishes on the selected restaurant menu.', function () {",
+                  "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
                   "});"
                 ]
               }
@@ -586,7 +621,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('customer_token', b.accessToken); pm.environment.set('customer_refresh_token', b.refreshToken); }",
+                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('customer_token', b.accessToken); pm.environment.set('customer_refresh_token', b.refreshToken); pm.environment.set('customer_id', b.user.id); }",
                   "pm.test('200 status - Rotate the customer refresh token.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - Rotate the customer refresh token.', function () {",
                   "  const body = pm.response.json(); pm.expect(body.user).to.be.an(\"object\"); pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty; pm.expect(body.refreshToken).to.be.a(\"string\").and.not.empty;",
@@ -922,6 +957,50 @@
           ]
         },
         {
+          "name": "List all orders as staff and capture another order ID.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staff_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "List orders with filtering, pagination, and sorting"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => x.customerId !== pm.environment.get(\"customer_id\")); if (other) pm.environment.set(\"other_order_id\", other.id); }",
+                  "pm.test('200 status - List all orders as staff and capture another order ID.', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Success response shape - List all orders as staff and capture another order ID.', function () {",
+                  "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Reject a customer reading another customer order.",
           "request": {
             "method": "GET",
@@ -985,50 +1064,6 @@
                   "pm.test('401 status - Reject an order list without authentication.', function () { pm.response.to.have.status(401); });",
                   "pm.test('Refusal response shape - Reject an order list without authentication.', function () {",
                   "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List all orders as staff and capture another order ID.",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{staff_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/api/v1/orders",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "orders"
-              ]
-            },
-            "description": "List orders with filtering, pagination, and sorting"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => String(x.id) !== String(pm.environment.get(\"owned_order_id\"))); if (other) pm.environment.set(\"other_order_id\", other.id); }",
-                  "pm.test('200 status - List all orders as staff and capture another order ID.', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Success response shape - List all orders as staff and capture another order ID.', function () {",
-                  "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
                   "});"
                 ]
               }
@@ -1821,6 +1856,106 @@
                 "exec": [
                   "pm.test('403 status - Reject a dish update without restaurant ownership.', function () { pm.response.to.have.status(403); });",
                   "pm.test('Refusal response shape - Reject a dish update without restaurant ownership.', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Logout",
+      "item": [
+        {
+          "name": "Log out the enumeration identity.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{enumeration_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revoke the current refresh token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 status - Log out the enumeration identity.', function () { pm.response.to.have.status(204); });",
+                  "pm.test('Success response shape - Log out the enumeration identity.', function () {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a revoked refresh token.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{enumeration_refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rotate access and refresh tokens"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 status - Reject a revoked refresh token.', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Refusal response shape - Reject a revoked refresh token.', function () {",
                   "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
                   "});"
                 ]

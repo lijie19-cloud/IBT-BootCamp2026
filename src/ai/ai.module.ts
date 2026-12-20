@@ -17,6 +17,6 @@ import { appConfig } from '../config/configuration.js';
       inject: [FakeAiService, ProviderAiService],
     },
   ],
-  exports: [AI_SERVICE],
+  exports: [AI_SERVICE, TriagePromptService],
 })
 export class AiModule {}

@@ -86,3 +86,7 @@ Order access follows the rules in `starter/rules.md`. A customer who requests an
 `GET /api/v1/orders` applies the same ownership boundary to the collection: customers see only their orders, while staff see all orders. Restaurant owners can update dishes only when the dish's restaurant matches their `restaurantId` claim. Local and test startup seed four role fixtures and a second customer; production startup skips these fixtures.
 
 Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING`; `PREPARING` to `READY`; `READY` to `ON_THE_WAY`; and `ON_THE_WAY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409. Each new order line stores `unitPriceSantim` at creation.
+
+## Logout
+
+`POST /api/v1/auth/logout` requires a bearer token and returns 204. It revokes the stored refresh token. Existing access tokens remain valid until their expiry.

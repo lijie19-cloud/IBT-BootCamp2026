@@ -133,14 +133,62 @@
     "/api/v1/restaurants": {
       "options": {
         "operationId": "CorsMiddleware_preflight_v1",
-        "parameters": [{ "name": "Origin", "in": "header", "required": true, "schema": { "type": "string" } }, { "name": "Access-Control-Request-Method", "in": "header", "required": true, "schema": { "type": "string" } }],
-        "responses": { "204": { "description": "Allowed CORS preflight." }, "404": { "description": "Origin is not allowlisted." } },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Access-Control-Request-Method",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Allowed CORS preflight."
+          },
+          "404": {
+            "description": "Origin is not allowlisted."
+          }
+        },
         "summary": "Check a CORS preflight",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       },
       "get": {
         "operationId": "RestaurantsController_findAll_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The restaurant collection."
@@ -188,6 +236,27 @@
                   "restaurantId"
                 ]
               }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
             }
           }
         ],
@@ -711,9 +780,18 @@
       "get": {
         "operationId": "SwaggerModule_setup_v1",
         "parameters": [],
-        "responses": { "200": { "description": "Interactive API documentation outside production." }, "404": { "description": "Documentation is not exposed in production." } },
+        "responses": {
+          "200": {
+            "description": "Interactive API documentation outside production."
+          },
+          "404": {
+            "description": "Documentation is not exposed in production."
+          }
+        },
         "summary": "Open the API documentation outside production",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       }
     },
     "/api/v1/support-messages": {
@@ -787,6 +865,80 @@
         "summary": "Read support triage status",
         "tags": [
           "support"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{id}/dishes": {
+      "get": {
+        "operationId": "RestaurantDishesController_findAll_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of restaurant dishes."
+          },
+          "400": {
+            "description": "Invalid query or ID."
+          },
+          "404": {
+            "description": "Restaurant not found."
+          }
+        },
+        "summary": "List dishes on a restaurant menu",
+        "tags": [
+          "restaurants"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout_v1",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Refresh token revoked."
+          },
+          "401": {
+            "description": "Authentication required."
+          }
+        },
+        "summary": "Revoke the current refresh token",
+        "tags": [
+          "auth"
         ]
       }
     }
