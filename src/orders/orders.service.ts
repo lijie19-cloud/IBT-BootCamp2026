@@ -1,5 +1,5 @@
 import { Order } from './order.types.js';
-import { OrderStatus } from './order.types.js';
+import { canTransition } from './transitions.js';
 import { Page } from './page.js';
 import { FindOrdersQuery } from './dto/find-orders-query.dto.js';
 import { UpdateStatusDto } from './dto/update-status.dto.js';
@@ -23,15 +23,6 @@ import {
 } from './orders.errors.js';
 import { ServiceUnavailableException } from '@nestjs/common';
 
-const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  PENDING: ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['READY', 'CANCELLED'],
-  READY: ['ON_THE_WAY'],
-  ON_THE_WAY: ['DELIVERED'],
-  DELIVERED: [],
-  CANCELLED: [],
-};
 export class OrdersService {
   constructor(
     private readonly orderRepository: OrderRepository,
@@ -161,7 +152,7 @@ export class OrdersService {
 
   updateStatus(id: number, dto: UpdateStatusDto, loadedOrder?: Order): Order {
     const order = loadedOrder ?? this.findOne(id);
-    if (!ALLOWED_TRANSITIONS[order.status].includes(dto.status)) {
+    if (!canTransition(order.status, dto.status)) {
       throw new InvalidTransitionError(order.status, dto.status);
     }
     const updated = this.orderRepository.save({ ...order, status: dto.status });
