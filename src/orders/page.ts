@@ -1,6 +1,1 @@
-export interface Page<T> {
-  data: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type { Page } from '../common/pagination.js';

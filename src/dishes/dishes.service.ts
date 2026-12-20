@@ -8,6 +8,7 @@ import { FindDishesQuery } from './dto/find-dishes-query.dto.js';
 import { UpdateDishDto } from './dto/update-dish.dto.js';
 import type { SafeUser } from '../auth/user.types.js';
 import { DishPolicy } from './dish.policy.js';
+import { paginate, type Page, type PaginationQuery } from '../common/pagination.js';
 
 import {
   DishNotFoundError,
@@ -21,12 +22,13 @@ export class DishesService {
     private readonly policy: DishPolicy = new DishPolicy(),
   ) {}
 
-  findAll(query: FindDishesQuery): Partial<Dish>[] {
+  findAll(query: FindDishesQuery): Page<Partial<Dish>> {
     const rows = query.restaurantId === undefined
       ? this.dishRepository.all()
       : this.dishRepository.all().filter((dish) => query.restaurantId!.includes(dish.restaurantId));
-    if (!query.fields) return rows;
-    return rows.map((dish) => Object.fromEntries(query.fields!.map((field) => [field, dish[field as keyof Dish]])) as Partial<Dish>);
+    const projected = !query.fields ? rows :
+      rows.map((dish) => Object.fromEntries(query.fields!.map((field) => [field, dish[field as keyof Dish]])) as Partial<Dish>);
+    return paginate(projected, query);
   }
 
   findOne(id: number): Dish {
@@ -39,11 +41,11 @@ export class DishesService {
     return dish;
   }
 
-  forRestaurant(id: number): Dish[] {
+  forRestaurant(id: number, query: PaginationQuery): Page<Dish> {
     if (!this.restaurantRepository.byId(id)) {
       throw new RestaurantNotFoundForDishError(id);
     }
-    return this.dishRepository.byRestaurantId(id);
+    return paginate(this.dishRepository.byRestaurantId(id), query);
   }
 
   create(dto: CreateDishDto, user: SafeUser): Dish {

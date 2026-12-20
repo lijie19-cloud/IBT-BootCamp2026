@@ -31,8 +31,7 @@ Every successful create returns 201 and a `Location` header with the created res
 ## Response shapes
 
 - Single-resource GET and POST return one JSON object.
-- Restaurant collection and dish collection GETs return JSON arrays. Dish collection fields can be projected with `fields`.
-- Order collection GETs return a page envelope: `{ "data": [], "total": 14, "limit": 10, "offset": 0 }`. `total` is calculated after filters and before pagination.
+- Collection GETs return a page envelope: `{ "data": [], "total": 14, "limit": 10, "offset": 0 }`. `total` is calculated after filters and before pagination. Dish collection fields can be projected with `fields`.
 - PATCH returns the updated order object.
 - 204 responses have an empty body.
 
@@ -42,7 +41,7 @@ The reserved query names are `fields`, `sort`, `limit`, and `offset`. Resource f
 
 - `sort=field` sorts ascending; `sort=-field` sorts descending. Orders support `id`, `totalSantim`, `restaurantId`, `status`, and `area`.
 - Multi-value filters use one comma-separated parameter, for example `status=PENDING,READY` and `area=Bole,Piassa`. Matching any supplied value includes a record.
-- Order pagination defaults to `limit=10` and `offset=0`; `limit` must be from 1 through 100 and `offset` must be non-negative.
+- Collection pagination defaults to `limit=10` and `offset=0`; `limit` must be from 1 through 100 and `offset` must be non-negative.
 - `fields` is supported on `GET /api/v1/dishes`; accepted fields are `id`, `name`, `priceSantim`, and `restaurantId`. For example, `?fields=id,name` omits the other properties.
 
 ## Status codes
@@ -86,4 +85,4 @@ Order access follows the rules in `starter/rules.md`. A customer who requests an
 
 `GET /api/v1/orders` applies the same ownership boundary to the collection: customers see only their orders, while staff see all orders. Restaurant owners can update dishes only when the dish's restaurant matches their `restaurantId` claim. Local and test startup seed four role fixtures and a second customer; production startup skips these fixtures.
 
-Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `READY` or `CANCELLED`; `READY` to `ON_THE_WAY`; and `ON_THE_WAY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409.
+Order status transitions are enforced in the service: `PENDING` can move to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING`; `PREPARING` to `READY`; `READY` to `ON_THE_WAY`; and `ON_THE_WAY` to `DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. A disallowed transition returns 409. Each new order line stores `unitPriceSantim` at creation.
