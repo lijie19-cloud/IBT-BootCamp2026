@@ -54,7 +54,9 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.6",
-    "socket.io-client": "^4.8.4"
+    "socket.io-client": "^4.8.4",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
@@ -66,8 +68,8 @@
     "@types/passport-jwt": "^4.0.2",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
-    "newman": "^6.2.3",
-    "newman-reporter-htmlextra": "^1.23.1",
+    "newman": "^4.6.1",
+    "newman-reporter-htmlextra": "^1.22.5",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
