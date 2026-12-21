@@ -22,4 +22,3 @@ export const AUTHZ_SEED_USERS: Array<{
   { id: 'seed-restaurant-two', email: 'restaurant.two@example.test', password: 'RestaurantTwo-D73-Test!', roles: ['restaurant'], restaurantId: 2 },
   { id: AUTHZ_USER_IDS.staff, email: 'staff@example.test', password: 'Staff-D62-Test!', roles: ['staff'] },
 ];
-

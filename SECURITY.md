@@ -32,3 +32,16 @@ The route policies are listed in [docs/route-policies.md](docs/route-policies.md
 The test suite also verifies two-client room isolation and one status event
 queued by the listener. Local test credentials are synthetic and unavailable
 in production.
+
+## Verification results
+
+The final candidate passed a fresh clone installation, build, 66 unit tests
+and 217 end-to-end tests on 2026-12-21. The matrix includes 45 focused cells
+and 135 exhaustive route and role cells. The local run used Redis 5.0.14.1,
+which BullMQ warns is below its recommended 6.2 minimum. Use the Compose
+Redis version for normal development.
+
+The original production audit reported two moderate advisories through the
+unused swagger-jsdoc dependency. It was removed in the final lockfile.
+The final offline install reported zero vulnerabilities. An online audit
+should be repeated before deployment.

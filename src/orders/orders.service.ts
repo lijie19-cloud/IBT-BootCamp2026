@@ -171,4 +171,3 @@ export class OrdersService {
     this.orderRepository.remove(id);
   }
 }
-
