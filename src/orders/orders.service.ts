@@ -10,7 +10,6 @@ import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
 import { PinoLogger } from 'nestjs-pino';
 import { requestContext } from '../common/middleware/request-id.middleware.js';
 import type { SafeUser } from '../auth/user.types.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { OrderStatusChangedEvent } from './order.events.js';
 import {
@@ -23,13 +22,15 @@ import {
 } from './orders.errors.js';
 import { ServiceUnavailableException } from '@nestjs/common';
 
+interface OrderConfirmationPort { orderPlaced(order: Order): Promise<void>; }
+
 export class OrdersService {
   constructor(
     private readonly orderRepository: OrderRepository,
     private readonly restaurantRepository: RestaurantRepository,
     private readonly dishRepository: DishRepository,
     private readonly logger: PinoLogger,
-    private readonly notifications: NotificationsService,
+    private readonly notifications: OrderConfirmationPort,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -170,3 +171,4 @@ export class OrdersService {
     this.orderRepository.remove(id);
   }
 }
+

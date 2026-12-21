@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Module } from '@nestjs/common';
 
 import { DishesController } from './dishes.controller.js';
@@ -35,11 +36,12 @@ import {
         dishRepository: DishRepository,
         restaurantRepository: RestaurantRepository,
         policy: DishPolicy,
+        events: EventEmitter2,
       ) => {
-        return new DishesService(dishRepository, restaurantRepository, policy);
+        return new DishesService(dishRepository, restaurantRepository, policy, events);
       },
 
-      inject: [DISH_REPOSITORY, RESTAURANT_REPOSITORY, DishPolicy],
+      inject: [DISH_REPOSITORY, RESTAURANT_REPOSITORY, DishPolicy, EventEmitter2],
     },
   ],
   exports: [DISH_REPOSITORY, DishesService],

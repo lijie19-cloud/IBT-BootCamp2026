@@ -18,6 +18,10 @@ export class NotificationsProcessor extends WorkerHost {
   ) { super(); }
 
   async process(job: Job<NotificationData>): Promise<void> {
+    if (job.name === 'order-status-changed') {
+      this.logger.info({ jobId: job.id, statusChange: job.data }, 'Order status change received');
+      return;
+    }
     if (job.name !== 'order-confirmation') throw new Error(`Unknown notification job: ${job.name}`);
     const key = `notification-sent:order-confirmed-${job.data.order.id}`;
     const redis = this.redisConnection.client;

@@ -101,8 +101,8 @@ describe('Slide 16 authorization rules (e2e)', () => {
     const staff = await client('staff').get('/api/v1/orders').expect(200);
 
     expect(customerOne.body.total).toBe(7);
-    expect(customerTwo.body.total).toBe(7);
-    expect(staff.body.total).toBe(14);
+    expect(customerTwo.body.total).toBe(8);
+    expect(staff.body.total).toBe(15);
     expect(
       customerOne.body.data.every(
         (order: { customerId: string }) =>
@@ -198,7 +198,7 @@ describe('Slide 16 authorization rules (e2e)', () => {
 
     for (const [role, status, total] of [
       ['customer', 200, 7],
-      ['staff', 200, 14],
+      ['staff', 200, 15],
       ['courier', 403, undefined],
       ['restaurant', 403, undefined],
     ] as const)

@@ -20,7 +20,7 @@ describe('API security controls', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication({ bodyParser: false });
     app.useLogger(false);
-    configureSecurityMiddleware(app);
+    configureSecurityMiddleware(app, ['https://trusted.example']);
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     app.useGlobalPipes(new ValidationPipe({

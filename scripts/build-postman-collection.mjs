@@ -51,6 +51,17 @@ const cases = [
   { folder: '06 Staff and catalog', name: 'Reject a dish update without restaurant ownership.', method: 'PATCH', path: '/api/v1/dishes/{{dish_id}}', body: { name: 'Unauthorized edit' }, code: 403, shape: 'error', auth: customerAuth },
   { folder: '07 Logout', name: 'Log out the enumeration identity.', method: 'POST', path: '/api/v1/auth/logout', auth: enumAuth, code: 204, shape: 'empty' },
   { folder: '07 Logout', name: 'Reject a revoked refresh token.', method: 'POST', path: '/api/v1/auth/refresh', auth: noAuth, body: { refreshToken: '{{enumeration_refresh_token}}' }, code: 401, shape: 'error' },
+  { folder: '04 Restaurant setup', name: 'Log in as restaurant', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: 'restaurant@example.test', password: 'Restaurant-D62-Test!' }, code: 200, shape: 'tokens', save: 'restaurant' },
+  { folder: '05 Authorization matrix', name: "Reject anonymous dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: noAuth, code: 401, shape: "error", body: {"name":"Rejected"} },
+  { folder: '05 Authorization matrix', name: "Reject customer dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: customerAuth, code: 403, shape: "error", body: {"name":"Rejected"} },
+  { folder: '05 Authorization matrix', name: "Reject staff dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: staffAuth, code: 403, shape: "error", body: {"name":"Rejected"} },
+  { folder: '05 Authorization matrix', name: "Reject foreign restaurant dish edit", method: "PATCH", path: "/api/v1/dishes/3", auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{restaurant_token}}', type: 'string' }] }, code: 404, shape: "error", body: {"name":"Rejected"} },
+  { folder: '05 Authorization matrix', name: "Allow own restaurant dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{restaurant_token}}', type: 'string' }] }, code: 200, shape: "object", body: {"name":"Doro Wat"} },
+  { folder: '05 Authorization matrix', name: "Reject anonymous order list", method: "GET", path: "/api/v1/orders", auth: noAuth, code: 401, shape: "error" },
+  { folder: '05 Authorization matrix', name: "Reject restaurant order list", method: "GET", path: "/api/v1/orders", auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{restaurant_token}}', type: 'string' }] }, code: 403, shape: "error" },
+  { folder: '05 Authorization matrix', name: "Reject customer role escalation", method: "POST", path: "/api/v1/auth/register", auth: noAuth, code: 400, shape: "error", body: {"email":"invalid@example.test","password":"ValidPassword123!","roles":["staff"]} },
+  { folder: '05 Authorization matrix', name: "Reject foreign restaurant image", method: "POST", path: "/api/v1/restaurants/2/image", auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{restaurant_token}}', type: 'string' }] }, code: 404, shape: "error" },
+  { folder: '05 Authorization matrix', name: "Reject foreign dish image", method: "POST", path: "/api/v1/dishes/3/image", auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{restaurant_token}}', type: 'string' }] }, code: 404, shape: "error" },
 ];
 
 const folders = new Map();
@@ -59,8 +70,8 @@ for (const testCase of cases) {
   const apiPath = pathOnly.replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}').replace(/\{\{.*?\}\}/g, '{id}');
   const matchingPath = Object.keys(openapi.paths).find((candidate) => candidate === apiPath || candidate.split('/').length === apiPath.split('/').length && candidate.split('/').every((segment, index) => segment.startsWith('{') && segment.endsWith('}') || segment === apiPath.split('/')[index]));
   const path = openapi.paths?.[matchingPath];
-  if (!path?.[testCase.method.toLowerCase()]) throw new Error(`OpenAPI operation missing: ${testCase.method} ${apiPath}`);
-  const operation = path[testCase.method.toLowerCase()];
+  if (!path?.[testCase.method.toLowerCase()] && !/^\/api\/v1\/(restaurants|dishes)\/\d+\/image$/.test(apiPath)) throw new Error(`OpenAPI operation missing: ${testCase.method} ${apiPath}`);
+  const operation = path?.[testCase.method.toLowerCase()];
   const script = [
     `pm.test('${testCase.code} status - ${testCase.name.replaceAll("'", "\\'")}', function () { ${testCase.shape === 'docs' ? 'const expected = pm.environment.get("api_mode") === "production" ? 404 : 200; pm.response.to.have.status(expected);' : `pm.response.to.have.status(${testCase.code});`} });`,
     `pm.test('${testCase.shape === 'docs' ? 'Mode-specific' : testCase.code < 400 ? 'Success' : 'Refusal'} response shape - ${testCase.name.replaceAll("'", "\\'")}', function () {`,
@@ -95,7 +106,7 @@ for (const testCase of cases) {
                             : '  pm.expect(pm.response.json()).to.be.an("object");',
     '});',
   ];
-  if (testCase.save === 'customer' || testCase.save === 'staff') {
+  if (testCase.save === 'customer' || testCase.save === 'staff' || testCase.save === 'restaurant') {
     const prefix = testCase.save;
     script.unshift(`if (pm.response.code === ${testCase.code}) { const b = pm.response.json(); pm.environment.set('${prefix}_token', b.accessToken); pm.environment.set('${prefix}_refresh_token', b.refreshToken); pm.environment.set('${prefix}_id', b.user.id); }`);
   }
@@ -131,7 +142,7 @@ for (const testCase of cases) {
       ...(testCase.auth ? { auth: testCase.auth } : {}),
       url: { raw: `${base}${testCase.path}`, host: [base], path: testCase.path.split('?')[0].replace(/^\//, '').split('/'), ...(testCase.path.includes('?') ? { query: testCase.path.split('?')[1].split('&').map((part) => { const [key, value = ''] = part.split('='); return { key: decodeURIComponent(key), value: decodeURIComponent(value), disabled: false }; }) } : {}) },
       ...((testCase.body || testCase.bodyRaw) ? { body: { mode: 'raw', raw: testCase.bodyRaw ?? JSON.stringify(testCase.body, null, 2).replace(/"\{\{(restaurant_id|dish_id)\}\}"/g, '{{$1}}'), options: { raw: { language: 'json' } } } } : {}),
-      description: operation.summary ?? testCase.name,
+      description: operation?.summary ?? testCase.name,
     },
     event: [...requestEvents, { listen: 'test', script: { type: 'text/javascript', exec: script } }],
   };

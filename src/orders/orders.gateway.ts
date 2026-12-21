@@ -1,3 +1,4 @@
+import type { DishUpdatedEvent } from '../dishes/dish.events.js';
 import { Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
@@ -89,6 +90,11 @@ export class OrdersGateway
       if (error instanceof WsException) throw error;
       throw new WsException(ORDER_NOT_FOUND);
     }
+  }
+
+  @OnEvent('dish.updated')
+  handleDishUpdated(event: DishUpdatedEvent): void {
+    this.namespace.to(`restaurant:${event.restaurantId}`).emit('dish.updated', event);
   }
 
   @OnEvent('order.status-changed')

@@ -1,3 +1,5 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { DishUpdatedEvent } from './dish.events.js';
 import { DishRepository } from './dish.repository.js';
 
 import { RestaurantRepository } from '../restaurants/restaurant.repository.js';
@@ -20,6 +22,7 @@ export class DishesService {
     private readonly dishRepository: DishRepository,
     private readonly restaurantRepository: RestaurantRepository,
     private readonly policy: DishPolicy = new DishPolicy(),
+    private readonly events?: EventEmitter2,
   ) {}
 
   findAll(query: FindDishesQuery): Page<Partial<Dish>> {
@@ -76,10 +79,13 @@ export class DishesService {
     if (!this.policy.canUpdate(user, dish)) {
       throw new DishNotFoundError(id);
     }
-    return this.dishRepository.save({
+    const updated = this.dishRepository.save({
       ...dish,
       ...(dto.name === undefined ? {} : { name: dto.name }),
       ...(dto.priceSantim === undefined ? {} : { priceSantim: dto.priceSantim }),
     });
+    const event: DishUpdatedEvent = { dishId: updated.id, restaurantId: updated.restaurantId, name: updated.name, priceSantim: updated.priceSantim };
+    this.events?.emit('dish.updated', event);
+    return updated;
   }
 }

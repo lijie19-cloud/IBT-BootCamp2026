@@ -1,3 +1,4 @@
+import { OrderStatusListener } from './order-status.listener.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { RestaurantsModule } from '../restaurants/restaurants.module.js';
@@ -9,7 +10,7 @@ import { NotificationsProcessor } from './notifications.processor.js';
 
 @Module({
   imports: [AuthModule, RestaurantsModule, MailModule, BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE })],
-  providers: [NotificationsService, NotificationsProcessor],
+  providers: [NotificationsService, NotificationsProcessor, OrderStatusListener],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}

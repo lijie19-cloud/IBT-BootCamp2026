@@ -1,3 +1,4 @@
+import type { OrderStatusChangedEvent } from '../orders/order.events.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -36,6 +37,12 @@ export class NotificationsService {
     @Inject(RESTAURANT_REPOSITORY) private readonly restaurants: RestaurantRepository,
     private readonly logger: PinoLogger,
   ) {}
+
+  async orderStatusChanged(event: OrderStatusChangedEvent): Promise<void> {
+    await this.queue.add('order-status-changed', event, {
+      attempts: 5, backoff: { type: 'exponential', delay: 1000 },
+    });
+  }
 
   async orderPlaced(order: Order): Promise<void> {
     await this.queue.add('order-confirmation', { order }, {

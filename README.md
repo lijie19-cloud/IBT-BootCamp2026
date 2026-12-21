@@ -78,3 +78,21 @@ Swagger UI is at `http://localhost:3000/docs` in local development. `openapi.jso
 - Local fixture accounts are not created in production. Production startup requires distinct token secrets of at least 32 characters.
 
 See [GAPS.md](GAPS.md) for five current limitations and their reasons. The API's route and authorization conventions are in [docs/api-standard.md](docs/api-standard.md).
+
+## Day 73 verification
+
+Start Redis with `docker compose up -d`, then run `npm ci`, `npm run build`,
+`npm test` and `npm run test:e2e`.
+
+Run the authorization matrices with
+`npm run test:e2e -- test/authz-matrix.e2e-spec.ts test/all-routes-authz.e2e-spec.ts`.
+See [route policies](docs/route-policies.md), [security results](SECURITY.md)
+and [known exclusions](GAPS.md).
+
+For the local room demonstration, start the API and open
+`/restaurant-room.html` in two browsers. Sign in with the local fixtures
+`restaurant@example.test` and `restaurant.two@example.test` using the passwords
+in `src/auth/users.seed.ts`. Update dish 1 from the first browser. Only that
+browser should receive the event. If the demo origin differs from the API
+origin, configure `CORS_ORIGINS` accordingly. The automated equivalent is
+`test/restaurant-room.e2e-spec.ts` with two authenticated Socket.IO clients.

@@ -1,9 +1,17 @@
 # Known gaps
 
-| Priority | Missing or limited | Reason | Effect / accepted plan |
-|---:|---|---|---|
-| 1 | Repositories are in memory; there is no database. | Persistence is the next module's scope and repository interfaces isolate storage. | Users, orders, and catalog data reset on restart. |
-| 2 | Queue-backed endpoints need Redis. | BullMQ is the chosen job system and requires Redis. | Start the included Redis service before the API; order creation returns an error if enqueueing fails. |
-| 3 | Refresh tokens support one active token per user. | The repository stores a single refresh hash. | Signing in again invalidates the previous session; device-level sessions/global logout need a token-session table. |
-| 4 | Rate-limit state uses the in-process default storage. | Throttling is configured in Nest without a shared storage adapter. | Limits are per process and multiply across replicas; wire Redis-backed throttler storage before horizontal scaling. |
-| 5 | The orphan cleanup scheduler has only local exercise coverage. | No production-sized upload volume or object store is available in this capstone. | Validate retention and throughput with a production-like storage bucket before enabling at scale. |
+This capstone includes HTTP authorization, local queues and single-process
+WebSocket delivery. The following exclusions remain.
+
+| Exclusion | Reason | Effect and next step |
+|---|---|---|
+| Durable application data | Repository implementations use memory for the capstone. | Restart resets users, orders and menus. Add a database and migrations before deployment. |
+| Distributed event delivery | The event emitter and Socket.IO rooms live in one process. | Other replicas do not receive broadcasts. Add a shared adapter and cross-instance tests. |
+| Guaranteed status delivery | Status events are emitted after an in-memory save and the queue listener enqueues asynchronously. | A crash or enqueue failure can lose an event. Use a transactional outbox with retries and deduplication. |
+| Multiple refresh sessions | Each user stores one refresh hash. | A new login replaces the previous refresh session. Add a session store for per-device revocation. |
+| Shared throttling | The default throttle storage is local to each process. | Limits multiply across replicas. Configure shared storage before scaling. |
+| Production mail and AI | Local mail previews and a fake classifier support offline development. | Configure and validate production providers before sending real mail or relying on classification. |
+| Support ownership | Support reads use an unguessable UUID as a capability and return a limited projection. | Anyone with the ID can read the result. Add authenticated ownership and expiry for private support. |
+| Diagnostic endpoints | Blocking and slow routes exist for local performance exercises. | Restrict or remove diagnostics in production. |
+| Upload cleanup at scale | The scheduler has local exercise coverage only. | Validate retention and throughput against production storage. |
+| Browser verification | Automated proof uses two authenticated Socket.IO clients. The local desktop browser demonstration was interrupted by an input access denial. | Use /restaurant-room.html with two local restaurant accounts to repeat in separate browsers. |

@@ -66,8 +66,8 @@ describe('AppController (e2e)', () => {
 
     const full = await client().get('/api/v1/dishes').expect(200);
     const projected = await client().get('/api/v1/dishes?fields=id,name').expect(200);
-    expect(Object.keys(projected.body[0])).toEqual(['id', 'name']);
-    expect(Object.keys(projected.body[0]).length).toBeLessThan(Object.keys(full.body[0]).length);
+    expect(Object.keys(projected.body.data[0])).toEqual(['id', 'name']);
+    expect(Object.keys(projected.body.data[0]).length).toBeLessThan(Object.keys(full.body.data[0]).length);
   });
 
   it('sorts by totalSantim descending and accepts comma-separated filters', async () => {

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Restaurant menu updates</title>
+<style>body{font:16px system-ui;max-width:720px;margin:3rem auto;padding:1rem}input,button{font:inherit;padding:.6rem;margin:.3rem}pre{background:#eef5f0;padding:1rem;white-space:pre-wrap}</style>
+<h1>Restaurant menu updates</h1>
+<p>Sign in with a local restaurant account.</p>
+<form id="login" onsubmit="return false"><input id="email" type="email" placeholder="Email" required><input id="password" type="password" placeholder="Password" required><button id="connect" type="button">Connect</button></form>
+<p id="connection">Disconnected</p>
+<form id="edit" onsubmit="return false"><input id="dish" type="number" min="1" value="1" required><input id="name" value="Doro Wat updated" required><button id="update" type="button">Update dish</button></form>
+<h2>Received updates</h2><pre id="events">No updates received.</pre>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function () {
+  var token, socket;
+  function el(id) { return document.getElementById(id); }
+  el('connect').onclick = async function () {
+    try {
+      var res = await fetch('/api/v1/auth/login', {method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email:el('email').value,password:el('password').value})});
+      if (!res.ok) { el('connection').textContent='Login failed: '+res.status; return; }
+      token=(await res.json()).accessToken;
+      if(socket) socket.disconnect();
+      socket=io('/orders',{auth:{token:token}});
+      socket.on('connect',function(){el('connection').textContent='Connected';});
+      socket.on('disconnect',function(){el('connection').textContent='Disconnected';});
+      socket.on('connect_error',function(err){el('connection').textContent=err.message;});
+      socket.on('dish.updated',function(event){el('events').textContent=JSON.stringify(event,null,2);});
+    } catch(err) { el('connection').textContent=String(err); }
+  };
+  el('update').onclick = async function () {
+    if(!token) {el('connection').textContent='Connect first';return;}
+    var res=await fetch('/api/v1/dishes/'+el('dish').value,{method:'PATCH',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({name:el('name').value})});
+    el('connection').textContent='Update HTTP '+res.status;
+  };
+})();
+</script></html>

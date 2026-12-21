@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "The Addis Eats Collection",
-    "description": "Generated from this repository's openapi.json. 42 requests include named status and response-shape assertions; 21 expect refusals.",
+    "description": "Generated from this repository's openapi.json. 53 requests include named status and response-shape assertions; 30 expect refusals.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -347,6 +347,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code === 200) pm.environment.set(\"restaurant_id\", pm.response.json().data[0].id);",
+                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('restaurant_token', b.accessToken); pm.environment.set('restaurant_refresh_token', b.refreshToken); pm.environment.set('restaurant_id', b.user.id); }",
                   "pm.test('200 status - List restaurants and capture a restaurant ID.', function () { pm.response.to.have.status(200); });",
                   "pm.test('Success response shape - List restaurants and capture a restaurant ID.', function () {",
                   "  const body = pm.response.json(); pm.expect(body.data).to.be.an(\"array\"); pm.expect(body.total).to.be.a(\"number\"); pm.expect(body.limit).to.be.a(\"number\"); pm.expect(body.offset).to.be.a(\"number\");",
@@ -1956,6 +1957,572 @@
                 "exec": [
                   "pm.test('401 status - Reject a revoked refresh token.', function () { pm.response.to.have.status(401); });",
                   "pm.test('Refusal response shape - Reject a revoked refresh token.', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Restaurant setup",
+      "item": [
+        {
+          "name": "Log in as restaurant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"restaurant@example.test\",\n  \"password\": \"Restaurant-D62-Test!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Log in and receive access and refresh tokens"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set(\"restaurant_id\", pm.response.json().data[0].id);",
+                  "if (pm.response.code === 200) { const b = pm.response.json(); pm.environment.set('restaurant_token', b.accessToken); pm.environment.set('restaurant_refresh_token', b.refreshToken); pm.environment.set('restaurant_id', b.user.id); }",
+                  "pm.test('200 status - Log in as restaurant', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Success response shape - Log in as restaurant', function () {",
+                  "  const body = pm.response.json(); pm.expect(body.user).to.be.an(\"object\"); pm.expect(body.accessToken).to.be.a(\"string\").and.not.empty; pm.expect(body.refreshToken).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Authorization matrix",
+      "item": [
+        {
+          "name": "Reject anonymous dish edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Edit a dish on the authenticated restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 status - Reject anonymous dish edit', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Refusal response shape - Reject anonymous dish edit', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject customer dish edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Edit a dish on the authenticated restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 status - Reject customer dish edit', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Refusal response shape - Reject customer dish edit', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject staff dish edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{staff_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Edit a dish on the authenticated restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 status - Reject staff dish edit', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Refusal response shape - Reject staff dish edit', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign restaurant dish edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/3",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "3"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rejected\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Edit a dish on the authenticated restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 status - Reject foreign restaurant dish edit', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Refusal response shape - Reject foreign restaurant dish edit', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Allow own restaurant dish edit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Doro Wat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Edit a dish on the authenticated restaurant menu"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 status - Allow own restaurant dish edit', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Success response shape - Allow own restaurant dish edit', function () {",
+                  "  pm.expect(pm.response.json()).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject anonymous order list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "List orders with filtering, pagination, and sorting"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 status - Reject anonymous order list', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Refusal response shape - Reject anonymous order list', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject restaurant order list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "List orders with filtering, pagination, and sorting"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 status - Reject restaurant order list', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Refusal response shape - Reject restaurant order list', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject customer role escalation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid@example.test\",\n  \"password\": \"ValidPassword123!\",\n  \"roles\": [\n    \"staff\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Register a customer account"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 status - Reject customer role escalation', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Refusal response shape - Reject customer role escalation', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign restaurant image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/restaurants/2/image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "restaurants",
+                "2",
+                "image"
+              ]
+            },
+            "description": "Reject foreign restaurant image"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 status - Reject foreign restaurant image', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Refusal response shape - Reject foreign restaurant image', function () {",
+                  "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign dish image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{restaurant_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/dishes/3/image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dishes",
+                "3",
+                "image"
+              ]
+            },
+            "description": "Reject foreign dish image"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 status - Reject foreign dish image', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Refusal response shape - Reject foreign dish image', function () {",
                   "  const body = pm.response.json(); pm.expect(body).to.include.all.keys(\"statusCode\", \"message\", \"path\", \"requestId\", \"timestamp\"); pm.expect(body.statusCode).to.equal(pm.response.code);",
                   "});"
                 ]
