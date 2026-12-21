@@ -22,6 +22,19 @@ npm run start:dev
 
 The API listens on `http://localhost:3000`. The seed command builds the project and verifies that the deterministic local fixtures can be applied twice. The in-memory repositories initialize the same fixtures each time the API starts. Redis stores BullMQ jobs and support message state. To stop Redis, run `docker compose down`.
 
+### Redis connection on Windows
+
+If startup reports `Redis is unavailable at 127.0.0.1:6379`, start Docker Desktop and wait for its engine to be ready. In CMD or PowerShell, run these commands from the project folder.
+
+```text
+docker compose up -d redis
+docker compose ps
+docker compose exec redis redis-cli ping
+npm run start:dev
+```
+
+The ping should return `PONG`. If you already have a Redis server, set `REDIS_URL` in `.env` to its connection URL and start the API. Use `redis://` for an unencrypted connection or `rediss://` for TLS. Keep credentials out of Git. Redis is required for queues and support triage.
+
 For a clean-clone check, follow these commands in a new folder with no existing `.env`, `node_modules`, or Redis container. The same Newman run described under Testing is the final check; do not rely on values exported in your current shell.
 
 ## Accounts

@@ -7,9 +7,20 @@ import { configureSwagger } from './common/swagger.js';
 import { configureSecurityMiddleware } from './common/security-middleware.js';
 import { resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { APP_CONFIG, type AppConfig } from './config/configuration.js';
+import { appConfig, APP_CONFIG, type AppConfig } from './config/configuration.js';
+import { checkRedisReadiness } from './queue/redis-readiness.js';
 
 async function bootstrap(): Promise<void> {
+  try {
+    await checkRedisReadiness(appConfig.redisUrl);
+  } catch (error) {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : 'Redis startup check failed.'}\n`,
+      () => process.exit(1),
+    );
+    return;
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     bodyParser: false,
