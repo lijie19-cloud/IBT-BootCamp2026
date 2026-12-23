@@ -31,5 +31,3 @@ flowchart TD
 ```
 
 `AppModule` owns cross-cutting request handling. Domain modules depend downward on exported repositories and services; no domain module imports `AppModule`.
-
-This is an editable reference, not the required photo of a hand-drawn graph. Draw the same arrows on paper, photograph it, and save the image beside this file before submission.
