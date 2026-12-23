@@ -1,0 +1,32 @@
+$kind: http-request
+name: Create dish
+method: POST
+url: '{{base_url}}/api/v1/dishes'
+order: 3000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Special Kitfo",
+      "priceSantim": 75000,
+      "restaurantId": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+
+      if (pm.response.code === 201) {
+        const dish = pm.response.json();
+        pm.collectionVariables.set('dishId', String(dish.id));
+        pm.environment.set('dishId', String(dish.id));
+
+        pm.test("Location header points to the new dish", function () {
+          pm.expect(pm.response.headers.get('Location')).to.include('/dishes/' + dish.id);
+        });
+      }

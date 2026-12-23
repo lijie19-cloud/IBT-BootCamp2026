@@ -1,0 +1,17 @@
+$kind: http-request
+description: Reject foreign restaurant image
+url: "{{base_url}}/api/v1/restaurants/2/image"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{restaurant_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('404 status - Reject foreign restaurant image', function () { pm.response.to.have.status(404); });
+      pm.test('Refusal response shape - Reject foreign restaurant image', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 9000

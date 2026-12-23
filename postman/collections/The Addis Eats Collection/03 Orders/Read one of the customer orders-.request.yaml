@@ -1,0 +1,14 @@
+$kind: http-request
+name: Read one of the customer orders.
+description: Get an order by ID
+url: "{{base_url}}/api/v1/orders/{{owned_order_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - Read one of the customer orders.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - Read one of the customer orders.', function () {
+        const body = pm.response.json(); pm.expect(body.id).to.be.a("number"); pm.expect(body.restaurantId).to.be.a("number"); pm.expect(body.status).to.be.a("string"); pm.expect(body.lines).to.be.an("array");
+      });
+    language: text/javascript
+order: 3000

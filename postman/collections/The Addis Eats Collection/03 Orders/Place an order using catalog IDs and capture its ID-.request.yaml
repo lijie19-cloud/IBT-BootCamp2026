@@ -1,0 +1,32 @@
+$kind: http-request
+name: Place an order using catalog IDs and capture its ID.
+description: Place an order from dishes on a restaurant menu
+url: "{{base_url}}/api/v1/orders"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "restaurantId": {{restaurant_id}},
+      "customerName": "Postman Customer",
+      "area": "Bole",
+      "teleBirrNumber": "0911223344",
+      "lines": [
+        {
+          "dishId": {{dish_id}},
+          "quantity": 1
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) pm.environment.set("created_order_id", pm.response.json().id);
+      pm.test('201 status - Place an order using catalog IDs and capture its ID.', function () { pm.response.to.have.status(201); });
+      pm.test('Success response shape - Place an order using catalog IDs and capture its ID.', function () {
+        const body = pm.response.json(); pm.expect(body.id).to.be.a("number"); pm.expect(body.restaurantId).to.be.a("number"); pm.expect(body.status).to.be.a("string"); pm.expect(body.lines).to.be.an("array");
+      });
+    language: text/javascript
+order: 4000

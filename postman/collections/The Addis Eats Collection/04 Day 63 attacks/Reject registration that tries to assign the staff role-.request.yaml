@@ -1,0 +1,28 @@
+$kind: http-request
+name: Reject registration that tries to assign the staff role.
+description: Register a customer account
+url: "{{base_url}}/api/v1/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "postman-role-attack@example.test",
+      "password": "{{attack_password}}",
+      "roles": [
+        "staff"
+      ]
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('400 status - Reject registration that tries to assign the staff role.', function () { pm.response.to.have.status(400); });
+      pm.test('Refusal response shape - Reject registration that tries to assign the staff role.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 2000

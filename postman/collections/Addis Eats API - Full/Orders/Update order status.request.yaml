@@ -1,0 +1,24 @@
+$kind: http-request
+name: Update order status
+method: PATCH
+url: '{{base_url}}/api/v1/orders/:id'
+order: 5000
+headers:
+  Content-Type: application/json
+pathVariables:
+  - key: id
+    value: '{{orderId}}'
+    description: Order ID
+body:
+  type: json
+  content: |-
+    {
+      "status": "CONFIRMED"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });

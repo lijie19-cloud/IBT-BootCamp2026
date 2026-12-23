@@ -1,0 +1,19 @@
+$kind: http-request
+name: List all orders as staff and capture another order ID.
+description: List orders with filtering, pagination, and sorting
+url: "{{base_url}}/api/v1/orders"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{staff_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => x.customerId !== pm.environment.get("customer_id")); if (other) pm.environment.set("other_order_id", other.id); }
+      pm.test('200 status - List all orders as staff and capture another order ID.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - List all orders as staff and capture another order ID.', function () {
+        const body = pm.response.json(); pm.expect(body.data).to.be.an("array"); pm.expect(body.total).to.be.a("number"); pm.expect(body.limit).to.be.a("number"); pm.expect(body.offset).to.be.a("number");
+      });
+    language: text/javascript
+order: 7000

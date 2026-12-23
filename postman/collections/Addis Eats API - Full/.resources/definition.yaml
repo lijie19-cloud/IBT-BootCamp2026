@@ -1,0 +1,17 @@
+$kind: collection
+name: Addis Eats API - Full
+description: Complete collection covering every Addis Eats API endpoint (global prefix /api, URI version v1). Uses the Local environment variables base_url, access_token and refresh_token.
+variables:
+  - key: dishId
+    value: '1'
+  - key: orderId
+    value: '1'
+  - key: restaurantId
+    value: '1'
+  - key: supportMessageId
+    value: ''
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{access_token}}'

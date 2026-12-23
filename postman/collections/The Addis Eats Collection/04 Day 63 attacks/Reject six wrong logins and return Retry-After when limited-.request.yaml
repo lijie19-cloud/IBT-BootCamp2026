@@ -1,0 +1,27 @@
+$kind: http-request
+name: Reject six wrong logins and return Retry-After when limited.
+description: Log in and receive access and refresh tokens
+url: "{{base_url}}/api/v1/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "postman-unknown@example.test",
+      "password": "{{bad_password}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: let n = Number(pm.environment.get('failed_login_count') || 1); pm.environment.set('failed_login_count', n);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Enumerated refusal status - Reject six wrong logins and return Retry-After when limited.', function () { const n = Number(pm.environment.get('failed_login_count')); const expected = n <= 3 ? 401 : 429; pm.response.to.have.status(expected); if (expected === 429) pm.expect(pm.response.headers.get("Retry-After")).to.be.a("string").and.not.empty; });
+      pm.test('Authentication refusal shape and rate limit header - Reject six wrong logins and return Retry-After when limited.', function () { const n = Number(pm.environment.get('failed_login_count')); const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); if (n <= 3) pm.expect(body.statusCode).to.equal(401); else { pm.expect(body.statusCode).to.equal(429); pm.expect(pm.response.headers.get("Retry-After")).to.be.a("string").and.not.empty; } });
+      const n = Number(pm.environment.get('failed_login_count')); if (n < 6) { pm.environment.set('failed_login_count', n + 1); pm.execution.setNextRequest(pm.info.requestName); } else pm.environment.unset('failed_login_count');
+    language: text/javascript
+order: 3000

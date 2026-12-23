@@ -1,0 +1,25 @@
+$kind: http-request
+name: Update dish
+method: PATCH
+url: '{{base_url}}/api/v1/dishes/:id'
+order: 4000
+headers:
+  Content-Type: application/json
+pathVariables:
+  - key: id
+    value: '{{dishId}}'
+    description: Dish ID
+body:
+  type: json
+  content: |-
+    {
+      "name": "Special Kitfo (Large)",
+      "priceSantim": 85000
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });

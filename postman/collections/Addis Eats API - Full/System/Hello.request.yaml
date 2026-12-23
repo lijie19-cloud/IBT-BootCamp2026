@@ -1,0 +1,12 @@
+$kind: http-request
+name: Hello
+method: GET
+url: '{{base_url}}/api/v1'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });

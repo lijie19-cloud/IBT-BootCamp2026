@@ -1,0 +1,14 @@
+$kind: http-request
+name: Read the signed-in customer profile.
+description: Return the authenticated user
+url: "{{base_url}}/api/v1/auth/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - Read the signed-in customer profile.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - Read the signed-in customer profile.', function () {
+        const body = pm.response.json(); pm.expect(body.id).to.be.a("string"); pm.expect(body.roles).to.be.an("array");
+      });
+    language: text/javascript
+order: 1000

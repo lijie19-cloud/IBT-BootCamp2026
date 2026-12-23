@@ -1,0 +1,23 @@
+$kind: http-request
+name: Upload dish image
+method: POST
+url: '{{base_url}}/api/v1/dishes/:id/image'
+order: 2000
+pathVariables:
+  - key: id
+    value: '{{dishId}}'
+    description: Dish ID (restaurant role required)
+body:
+  type: formdata
+  content:
+    - key: image
+      type: file
+      src: ''
+      description: Image file (field name must be image)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200 or 201", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });

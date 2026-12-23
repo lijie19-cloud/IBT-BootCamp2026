@@ -1,0 +1,14 @@
+$kind: http-request
+name: Read a dish selected from the catalog.
+description: Get a dish by ID
+url: "{{base_url}}/api/v1/dishes/{{dish_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - Read a dish selected from the catalog.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - Read a dish selected from the catalog.', function () {
+        pm.expect(pm.response.json()).to.be.an("object");
+      });
+    language: text/javascript
+order: 5000

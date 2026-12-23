@@ -1,0 +1,35 @@
+$kind: http-request
+name: Create support message
+method: POST
+url: '{{base_url}}/api/v1/support-messages'
+order: 1000
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "message": "My delivery has not arrived.",
+      "customerName": "Abebe Kebede",
+      "phone": "0911223344"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+
+      if (pm.response.code === 201) {
+        const msg = pm.response.json();
+        pm.collectionVariables.set('supportMessageId', String(msg.id));
+        pm.environment.set('supportMessageId', String(msg.id));
+
+        pm.test("Support message has id and status", function () {
+          pm.expect(msg.id).to.exist;
+          pm.expect(msg.status).to.be.a("string");
+        });
+      }

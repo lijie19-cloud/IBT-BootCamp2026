@@ -1,0 +1,22 @@
+$kind: http-request
+name: Blocking event loop
+method: GET
+url: '{{base_url}}/api/v1/block/blocking?ms=1000'
+order: 1000
+auth:
+  type: noauth
+queryParams:
+  - key: ms
+    value: '1000'
+    description: Milliseconds to block (integer 1 to 10000)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response has elapsedMs", function () {
+        pm.expect(pm.response.json().elapsedMs).to.be.a("number");
+      });

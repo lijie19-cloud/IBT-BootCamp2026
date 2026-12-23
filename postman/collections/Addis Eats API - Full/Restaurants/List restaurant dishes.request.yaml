@@ -1,0 +1,33 @@
+$kind: http-request
+name: List restaurant dishes
+method: GET
+url: '{{base_url}}/api/v1/restaurants/:id/dishes?limit=10&offset=0'
+order: 2000
+auth:
+  type: noauth
+queryParams:
+  - key: limit
+    value: '10'
+  - key: offset
+    value: '0'
+pathVariables:
+  - key: id
+    value: '{{restaurantId}}'
+    description: Restaurant ID
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      const body = pm.response.json();
+      pm.test("Response has a data array", function () {
+        pm.expect(body.data).to.be.an("array");
+      });
+
+      if (body.data && body.data.length > 0) {
+        pm.collectionVariables.set('dishId', String(body.data[0].id));
+        pm.environment.set('dishId', String(body.data[0].id));
+      }

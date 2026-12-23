@@ -1,0 +1,18 @@
+$kind: http-request
+name: Read all orders with the staff token.
+description: List orders with filtering, pagination, and sorting
+url: "{{base_url}}/api/v1/orders"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{staff_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - Read all orders with the staff token.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - Read all orders with the staff token.', function () {
+        const body = pm.response.json(); pm.expect(body.data).to.be.an("array"); pm.expect(body.total).to.be.a("number"); pm.expect(body.limit).to.be.a("number"); pm.expect(body.offset).to.be.a("number");
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,20 @@
+$kind: http-request
+name: List orders by area
+method: GET
+url: '{{base_url}}/api/v1/orders/by-area?area=Bole'
+order: 2000
+queryParams:
+  - key: area
+    value: Bole
+    description: Supported delivery area (currently Bole)
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response has a data array", function () {
+        pm.expect(pm.response.json().data).to.be.an("array");
+      });

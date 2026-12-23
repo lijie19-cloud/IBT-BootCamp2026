@@ -1,0 +1,37 @@
+$kind: http-request
+name: Create order
+method: POST
+url: '{{base_url}}/api/v1/orders'
+order: 3000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "restaurantId": 1,
+      "customerName": "Abebe Kebede",
+      "area": "Bole",
+      "teleBirrNumber": "0911223344",
+      "lines": [
+        { "dishId": 1, "quantity": 2 }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201", function () {
+        pm.response.to.have.status(201);
+      });
+
+      if (pm.response.code === 201) {
+        const order = pm.response.json();
+        pm.collectionVariables.set('orderId', String(order.id));
+        pm.environment.set('orderId', String(order.id));
+
+        pm.test("Order has id and totalSantim", function () {
+          pm.expect(order.id).to.be.a("number");
+          pm.expect(order.totalSantim).to.be.a("number");
+        });
+      }

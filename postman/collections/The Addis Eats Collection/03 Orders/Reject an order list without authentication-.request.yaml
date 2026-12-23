@@ -1,0 +1,16 @@
+$kind: http-request
+name: Reject an order list without authentication.
+description: List orders with filtering, pagination, and sorting
+url: "{{base_url}}/api/v1/orders"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('401 status - Reject an order list without authentication.', function () { pm.response.to.have.status(401); });
+      pm.test('Refusal response shape - Reject an order list without authentication.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 9000

@@ -1,0 +1,20 @@
+$kind: http-request
+name: Get dish
+method: GET
+url: '{{base_url}}/api/v1/dishes/:id'
+order: 2000
+pathVariables:
+  - key: id
+    value: '{{dishId}}'
+    description: Dish ID
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Dish has an id", function () {
+        pm.expect(pm.response.json().id).to.be.a("number");
+      });

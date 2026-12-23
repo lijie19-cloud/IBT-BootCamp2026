@@ -1,0 +1,27 @@
+$kind: http-request
+description: Register a customer account
+url: "{{base_url}}/api/v1/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "invalid@example.test",
+      "password": "ValidPassword123!",
+      "roles": [
+        "staff"
+      ]
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('400 status - Reject customer role escalation', function () { pm.response.to.have.status(400); });
+      pm.test('Refusal response shape - Reject customer role escalation', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 8000

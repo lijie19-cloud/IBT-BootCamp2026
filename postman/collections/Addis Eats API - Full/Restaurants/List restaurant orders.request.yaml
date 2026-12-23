@@ -1,0 +1,36 @@
+$kind: http-request
+name: List restaurant orders
+method: GET
+url: '{{base_url}}/api/v1/restaurants/:id/orders?limit=10&offset=0&sort=id'
+order: 3000
+queryParams:
+  - key: status
+    value: 'PENDING,CONFIRMED'
+    description: Comma-separated order statuses
+    disabled: true
+  - key: area
+    value: Bole
+    description: Comma-separated delivery areas
+    disabled: true
+  - key: limit
+    value: '10'
+  - key: offset
+    value: '0'
+  - key: sort
+    value: id
+    description: id, -id, totalSantim, -totalSantim, restaurantId, status, area (prefix - for descending)
+pathVariables:
+  - key: id
+    value: '{{restaurantId}}'
+    description: Restaurant ID
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response has a data array", function () {
+        pm.expect(pm.response.json().data).to.be.an("array");
+      });

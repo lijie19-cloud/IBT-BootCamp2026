@@ -1,0 +1,29 @@
+$kind: http-request
+name: Refresh token
+method: POST
+url: '{{base_url}}/api/v1/auth/refresh'
+order: 3000
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      if (pm.response.code === 200) {
+        const body = pm.response.json();
+        const data = body.data || body;
+        if (data.accessToken) pm.environment.set('access_token', data.accessToken);
+        if (data.refreshToken) pm.environment.set('refresh_token', data.refreshToken);
+      }

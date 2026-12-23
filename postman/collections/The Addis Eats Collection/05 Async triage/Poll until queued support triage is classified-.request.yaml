@@ -1,0 +1,19 @@
+$kind: http-request
+name: Poll until queued support triage is classified.
+description: Read support triage status
+url: "{{base_url}}/api/v1/support-messages/{{support_id}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{customer_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - Poll until queued support triage is classified.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - Poll until queued support triage is classified.', function () {
+        const body = pm.response.json(); pm.expect(body.id).to.be.a("string"); pm.expect(body.status).to.equal("classified"); pm.expect(body.triage.category).to.be.a("string");
+      });
+      if (pm.response.code === 200 && pm.response.json().status !== "classified") { const n = Number(pm.environment.get("triage_poll_count") || 0) + 1; pm.environment.set("triage_poll_count", n); if (n < 60) pm.execution.setNextRequest(pm.info.requestName); else pm.test("Triage finished within 60 polls", function () { pm.expect(pm.response.json().status).to.equal("classified"); }); } else pm.environment.unset("triage_poll_count");
+    language: text/javascript
+order: 2000

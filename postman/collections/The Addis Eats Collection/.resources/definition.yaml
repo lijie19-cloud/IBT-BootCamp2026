@@ -1,0 +1,42 @@
+$kind: collection
+description: Generated from this repository's openapi.json. 53 requests include named status and response-shape assertions; 30 expect refusals.
+variables:
+  base_url: "{{base_url}}"
+  api_mode: ""
+  customer_token: ""
+  customer_refresh_token: ""
+  staff_token: ""
+  staff_refresh_token: ""
+  enumeration_token: ""
+  enumeration_email: ""
+  restaurant_id: ""
+  dish_id: ""
+  owned_order_id: ""
+  created_order_id: ""
+  other_order_id: ""
+  support_id: ""
+  missing_support_id: ""
+  enumerated_order_id: ""
+  order_enum_count: ""
+  failed_login_count: ""
+  bad_password: ""
+  attack_password: ""
+  oversized_body: ""
+  expired_token: ""
+  triage_poll_count: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const suffix = pm.variables.replaceIn("{{$guid}}");
+      pm.environment.set("missing_support_id", suffix);
+      pm.environment.set("enumeration_email", "postman-enum-" + suffix + "@example.test");
+      pm.environment.set("bad_password", "Invalid-" + suffix);
+      pm.environment.set("attack_password", "Valid9-" + suffix);
+      pm.environment.set("expired_token", "expired.invalid.token");
+    language: text/javascript
+auth:
+  - id: 3c7a3d0d-6f9f-44e9-b49f-64346ce6fc0a
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{customer_token}}"

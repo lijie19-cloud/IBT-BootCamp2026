@@ -1,0 +1,25 @@
+$kind: http-request
+name: Queue a support message and save its generated ID.
+description: Submit a support message for asynchronous triage
+url: "{{base_url}}/api/v1/support-messages"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "message": "My delivery has not arrived yet."
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) pm.environment.set("support_id", pm.response.json().id);
+      pm.test('201 status - Queue a support message and save its generated ID.', function () { pm.response.to.have.status(201); });
+      pm.test('Success response shape - Queue a support message and save its generated ID.', function () {
+        const body = pm.response.json(); pm.expect(body.id).to.be.a("string"); pm.expect(body.status).to.equal("pending"); pm.expect(body.triage).to.be.an("object");
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,17 @@
+$kind: http-request
+name: Reject a CORS preflight from an untrusted origin.
+description: Check a CORS preflight
+url: "{{base_url}}/api/v1/restaurants"
+method: OPTIONS
+headers:
+  Origin: https://evil.example
+  Access-Control-Request-Method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('404 status - Reject a CORS preflight from an untrusted origin.', function () { pm.response.to.have.status(404); });
+      pm.test('Refusal response shape - Reject a CORS preflight from an untrusted origin.', function () {
+        pm.expect(pm.response.headers.has("Access-Control-Allow-Origin")).to.equal(false);
+      });
+    language: text/javascript
+order: 9000

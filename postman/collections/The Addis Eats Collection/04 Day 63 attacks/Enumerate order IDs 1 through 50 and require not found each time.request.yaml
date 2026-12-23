@@ -1,0 +1,22 @@
+$kind: http-request
+name: Enumerate order IDs 1 through 50 and require not found each time.
+description: Get an order by ID
+url: "{{base_url}}/api/v1/orders/{{enumerated_order_id}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{enumeration_token}}"
+scripts:
+  - type: beforeRequest
+    code: let n = Number(pm.environment.get('order_enum_count') || 1); pm.environment.set('order_enum_count', n); pm.environment.set('enumerated_order_id', n);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Enumerated refusal status - Enumerate order IDs 1 through 50 and require not found each time.', function () { const n = Number(pm.environment.get('order_enum_count')); pm.response.to.have.status(404); });
+      pm.test('Refusal response shape - Enumerate order IDs 1 through 50 and require not found each time.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+      const n = Number(pm.environment.get('order_enum_count')); if (n < 50) { pm.environment.set('order_enum_count', n + 1); pm.execution.setNextRequest(pm.info.requestName); } else pm.environment.unset('order_enum_count');
+    language: text/javascript
+order: 1000

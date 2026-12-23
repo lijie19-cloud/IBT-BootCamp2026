@@ -1,0 +1,30 @@
+$kind: http-request
+name: Register
+method: POST
+url: '{{base_url}}/api/v1/auth/register'
+order: 1000
+headers:
+  Content-Type: application/json
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "email": "abebe.kebede@example.com",
+      "password": "Password123!"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 201 or 200", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+
+      if (pm.response.code === 200 || pm.response.code === 201) {
+        const body = pm.response.json();
+        const data = body.data || body;
+        if (data.accessToken) pm.environment.set('access_token', data.accessToken);
+        if (data.refreshToken) pm.environment.set('refresh_token', data.refreshToken);
+      }

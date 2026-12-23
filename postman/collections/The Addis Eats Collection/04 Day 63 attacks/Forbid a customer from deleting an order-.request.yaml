@@ -1,0 +1,14 @@
+$kind: http-request
+name: Forbid a customer from deleting an order.
+description: Delete an order (staff role required)
+url: "{{base_url}}/api/v1/orders/{{owned_order_id}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('403 status - Forbid a customer from deleting an order.', function () { pm.response.to.have.status(403); });
+      pm.test('Refusal response shape - Forbid a customer from deleting an order.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 5000

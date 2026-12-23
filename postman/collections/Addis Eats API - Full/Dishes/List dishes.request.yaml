@@ -1,0 +1,36 @@
+$kind: http-request
+name: List dishes
+method: GET
+url: '{{base_url}}/api/v1/dishes?limit=10&offset=0'
+order: 1000
+queryParams:
+  - key: limit
+    value: '10'
+    description: Page size (1 to 100)
+  - key: offset
+    value: '0'
+  - key: restaurantId
+    value: '1,2'
+    description: Comma-separated restaurant IDs
+    disabled: true
+  - key: fields
+    value: 'id,name'
+    description: Field projection (id, name, priceSantim, restaurantId)
+    disabled: true
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      const body = pm.response.json();
+      pm.test("Response has a data array", function () {
+        pm.expect(body.data).to.be.an("array");
+      });
+
+      if (body.data && body.data.length > 0) {
+        pm.collectionVariables.set('dishId', String(body.data[0].id));
+        pm.environment.set('dishId', String(body.data[0].id));
+      }

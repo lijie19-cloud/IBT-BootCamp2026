@@ -1,0 +1,18 @@
+$kind: http-request
+name: Return a not-found shape for an unknown support message.
+description: Read support triage status
+url: "{{base_url}}/api/v1/support-messages/{{missing_support_id}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{customer_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('404 status - Return a not-found shape for an unknown support message.', function () { pm.response.to.have.status(404); });
+      pm.test('Refusal response shape - Return a not-found shape for an unknown support message.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 3000

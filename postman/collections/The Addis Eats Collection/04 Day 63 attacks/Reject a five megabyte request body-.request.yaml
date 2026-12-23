@@ -1,0 +1,24 @@
+$kind: http-request
+name: Reject a five megabyte request body.
+description: Register a customer account
+url: "{{base_url}}/api/v1/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"payload":"{{oversized_body}}"}'
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: pm.environment.set("oversized_body", "x".repeat(5 * 1024 * 1024));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('413 status - Reject a five megabyte request body.', function () { pm.response.to.have.status(413); });
+      pm.test('Refusal response shape - Reject a five megabyte request body.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 4000

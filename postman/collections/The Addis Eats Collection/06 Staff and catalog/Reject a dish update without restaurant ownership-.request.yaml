@@ -1,0 +1,26 @@
+$kind: http-request
+name: Reject a dish update without restaurant ownership.
+description: Edit a dish on the authenticated restaurant menu
+url: "{{base_url}}/api/v1/dishes/{{dish_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Unauthorized edit"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{customer_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('403 status - Reject a dish update without restaurant ownership.', function () { pm.response.to.have.status(403); });
+      pm.test('Refusal response shape - Reject a dish update without restaurant ownership.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,28 @@
+$kind: http-request
+name: Reject a staff attempt to create a restaurant menu dish.
+description: Create a dish for an existing restaurant
+url: "{{base_url}}/api/v1/dishes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Role boundary probe",
+      "priceSantim": 1000,
+      "restaurantId": {{restaurant_id}}
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{staff_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('403 status - Reject a staff attempt to create a restaurant menu dish.', function () { pm.response.to.have.status(403); });
+      pm.test('Refusal response shape - Reject a staff attempt to create a restaurant menu dish.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 2000

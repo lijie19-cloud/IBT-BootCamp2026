@@ -1,0 +1,14 @@
+$kind: http-request
+name: List dishes on the selected restaurant menu.
+description: List dishes on a restaurant menu
+url: "{{base_url}}/api/v1/restaurants/{{restaurant_id}}/dishes"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('200 status - List dishes on the selected restaurant menu.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - List dishes on the selected restaurant menu.', function () {
+        const body = pm.response.json(); pm.expect(body.data).to.be.an("array"); pm.expect(body.total).to.be.a("number"); pm.expect(body.limit).to.be.a("number"); pm.expect(body.offset).to.be.a("number");
+      });
+    language: text/javascript
+order: 4000

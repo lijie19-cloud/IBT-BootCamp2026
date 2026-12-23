@@ -1,0 +1,14 @@
+$kind: http-request
+name: Reject a nonnumeric dish identifier.
+description: Get a dish by ID
+url: "{{base_url}}/api/v1/dishes/not-a-number"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('400 status - Reject a nonnumeric dish identifier.', function () { pm.response.to.have.status(400); });
+      pm.test('Refusal response shape - Reject a nonnumeric dish identifier.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 6000

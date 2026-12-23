@@ -1,0 +1,17 @@
+$kind: http-request
+name: List dishes and capture a dish ID.
+description: List dishes with optional filtering and field projection
+url: "{{base_url}}/api/v1/dishes?restaurantId={{restaurant_id}}"
+method: GET
+queryParams:
+  restaurantId: "{{restaurant_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) pm.environment.set("dish_id", pm.response.json().data[0].id);
+      pm.test('200 status - List dishes and capture a dish ID.', function () { pm.response.to.have.status(200); });
+      pm.test('Success response shape - List dishes and capture a dish ID.', function () {
+        const body = pm.response.json(); pm.expect(body.data).to.be.an("array"); pm.expect(body.total).to.be.a("number"); pm.expect(body.limit).to.be.a("number"); pm.expect(body.offset).to.be.a("number");
+      });
+    language: text/javascript
+order: 3000

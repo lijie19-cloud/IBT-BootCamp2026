@@ -1,0 +1,24 @@
+$kind: http-request
+name: Reject an invalid refresh token.
+description: Rotate access and refresh tokens
+url: "{{base_url}}/api/v1/auth/refresh"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "invalid-refresh-token"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('401 status - Reject an invalid refresh token.', function () { pm.response.to.have.status(401); });
+      pm.test('Refusal response shape - Reject an invalid refresh token.', function () {
+        const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); pm.expect(body.statusCode).to.equal(pm.response.code);
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,12 @@
+$kind: http-request
+name: Slow
+method: GET
+url: '{{base_url}}/api/v1/slow'
+order: 3000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200 or 408", function () {
+        pm.expect(pm.response.code).to.be.oneOf([200, 408]);
+      });

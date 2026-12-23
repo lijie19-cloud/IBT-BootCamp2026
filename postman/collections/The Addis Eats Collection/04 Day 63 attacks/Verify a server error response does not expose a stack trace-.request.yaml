@@ -1,0 +1,14 @@
+$kind: http-request
+name: Verify a server error response does not expose a stack trace.
+description: Run a deliberately slow service call
+url: "{{base_url}}/api/v1/slow"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('408 status - Verify a server error response does not expose a stack trace.', function () { pm.response.to.have.status(408); });
+      pm.test('Refusal response shape - Verify a server error response does not expose a stack trace.', function () {
+        pm.expect(pm.response.text()).not.to.match(/stack|TypeError|Error:/i);
+      });
+    language: text/javascript
+order: 10000
