@@ -1,5 +1,0 @@
-$kind: collection
-name: Addis Eats API
-variables:
-  - key: base_url
-    value: 'http://localhost:3000'
