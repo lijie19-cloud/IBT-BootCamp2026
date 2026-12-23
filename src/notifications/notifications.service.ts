@@ -13,8 +13,11 @@ import { USER_REPOSITORY } from '../auth/user.repository.js';
 import type { UserRepository } from '../auth/user.repository.js';
 import type { Order } from '../orders/order.types.js';
 import { appConfig } from '../config/configuration.js';
+import { requestContext } from '../common/middleware/request-id.middleware.js';
+import { randomUUID } from 'node:crypto';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
+const orderInstance = randomUUID();
 const htmlTemplateUrl = new URL('./templates/order-confirmed.html', import.meta.url);
 const textTemplateUrl = new URL('./templates/order-confirmed.txt', import.meta.url);
 
@@ -45,16 +48,18 @@ export class NotificationsService {
   }
 
   async orderPlaced(order: Order): Promise<void> {
-    await this.queue.add('order-confirmation', { order }, {
-      jobId: `order-confirmed-${order.id}`,
+    const requestId = requestContext.getStore()?.requestId;
+    await this.queue.add('order-confirmation', { order, requestId }, {
+      jobId: `order-confirmed-${orderInstance}-${order.id}`,
       attempts: 5,
       backoff: { type: 'exponential', delay: 1_000 },
       removeOnComplete: false,
       removeOnFail: false,
     });
+    this.logger.info({ requestId, orderId: order.id }, 'Order confirmation queued');
   }
 
-  async deliverOrderConfirmation(order: Order, idempotencyKey: string): Promise<void> {
+  async deliverOrderConfirmation(order: Order, idempotencyKey: string, requestId?: string): Promise<void> {
     const [owner, restaurant, htmlTemplate, textTemplate] = await Promise.all([
       this.users.findById(order.customerId),
       Promise.resolve(this.restaurants.byId(order.restaurantId)),
@@ -86,6 +91,6 @@ export class NotificationsService {
       idempotencyKey,
     };
     await this.mailer.send(message);
-    this.logger.info({ orderId: order.id, ownerId: owner.id }, 'Order confirmation sent');
+    this.logger.info({ orderId: order.id, requestId }, 'Order confirmation sent');
   }
 }

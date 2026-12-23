@@ -30,7 +30,7 @@ export class ConsoleMailerService implements MailerService {
   private readonly logger = new Logger(ConsoleMailerService.name);
 
   async send(input: SendMailInput): Promise<void> {
-    this.logger.log(`to=${maskEmail(input.to)} subject="${input.subject}"`);
+    this.logger.log('Local mail delivery requested');
     await mkdir('./tmp/mail', { recursive: true });
     const fileName = input.idempotencyKey
       ? `${createHash('sha256').update(input.idempotencyKey).digest('hex')}.html`

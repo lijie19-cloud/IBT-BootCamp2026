@@ -6,7 +6,7 @@ import { NOTIFICATIONS_QUEUE, NotificationsService } from './notifications.servi
 import { RedisConnection } from '../queue/redis.connection.js';
 import type { Order } from '../orders/order.types.js';
 
-type NotificationData = { order: Order };
+type NotificationData = { order: Order; requestId?: string };
 
 @Injectable()
 @Processor(NOTIFICATIONS_QUEUE, { concurrency: 5 })
@@ -23,7 +23,8 @@ export class NotificationsProcessor extends WorkerHost {
       return;
     }
     if (job.name !== 'order-confirmation') throw new Error(`Unknown notification job: ${job.name}`);
-    const key = `notification-sent:order-confirmed-${job.data.order.id}`;
+    this.logger.info({ requestId: job.data.requestId, orderId: job.data.order.id, jobId: job.id }, 'Order confirmation started');
+    const key = `notification-sent:${job.id}`;
     const redis = this.redisConnection.client;
     if (await redis.get(key)) {
       this.logger.info({ jobId: job.id, orderId: job.data.order.id }, 'Duplicate notification skipped');
@@ -35,7 +36,7 @@ export class NotificationsProcessor extends WorkerHost {
     if (acquired !== 'OK') throw new Error('Notification is already being processed');
     try {
       if (await redis.get(key)) return;
-      await this.notifications.deliverOrderConfirmation(job.data.order, `order-confirmed:${job.data.order.id}`);
+      await this.notifications.deliverOrderConfirmation(job.data.order, String(job.id), job.data.requestId);
       // The durable mark is written only after the mailer accepts the send.
       await redis.set(key, new Date().toISOString());
     } finally {
@@ -48,7 +49,7 @@ export class NotificationsProcessor extends WorkerHost {
 
   @OnWorkerEvent('completed')
   onCompleted(job: Job<NotificationData>): void {
-    this.logger.info({ jobId: job.id, jobName: job.name, durationMs: Date.now() - (job.processedOn ?? Date.now()), attemptsMade: job.attemptsMade }, 'Queue job completed');
+    this.logger.info({ requestId: job.data.requestId, jobId: job.id, jobName: job.name, durationMs: Date.now() - (job.processedOn ?? Date.now()), attemptsMade: job.attemptsMade }, 'Queue job completed');
   }
 
   @OnWorkerEvent('failed')

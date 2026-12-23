@@ -64,10 +64,10 @@ erDiagram
 | An order uses an open restaurant and only that restaurant's dishes; each dish appears once and quantity is 1–20. | `src/orders/dto/create-order.dto.ts`, `src/orders/orders.service.ts` | DTO and service checks. |
 | A customer reads/cancels only their own order; a courier advances only their assigned delivery. | `src/orders/order.policy.ts`, `src/orders/order-policy.guard.ts` | Enforced; hidden order access returns 404. Staff may perform any service-allowed transition. |
 | A successful order must have its confirmation job queued first. | `src/orders/orders.service.ts`, `src/notifications/notifications.service.ts` | Enforced; enqueue failure removes the in-memory order and returns 503. |
-| Support-message reads are limited to the submitter or staff. | `src/support/support.controller.ts` | **Not enforced:** both support routes are public and records have no owner ID. Resolve in Day 73. |
+| Support-message reads are limited to the submitter or staff. | `src/support/support.controller.ts` | **Not enforced:** records have no owner ID. The unguessable ID grants access to a limited projection. See GAPS.md. |
 | Restaurant, dish, order and user references remain valid after restart. | Repository implementations in `src/*/*.repository.ts` | **Not durable:** repositories are in memory; database keys and foreign keys are future work. |
 
-The design contract has six directed transitions, enforced by `ALLOWED_TRANSITIONS` in `src/orders/orders.service.ts` and caller checks in `src/orders/order-policy.guard.ts`. The implementation currently has two additional cancellation edges; that mismatch is assigned to Day 72 below.
+The transition contract is implemented in `src/orders/transitions.ts` with caller checks in `src/orders/order-policy.guard.ts`.
 
 | From | To | Actor and rule |
 |---|---|---|
@@ -82,38 +82,39 @@ The design contract has six directed transitions, enforced by `ALLOWED_TRANSITIO
 
 ## 3. HTTP and WebSocket routes
 
-Controller paths are relative to `/api/v1`; static and generated docs paths are root-level, and the WebSocket namespace is separate. Unmarked controller routes require a valid bearer token; the global role guard applies where a role is listed. This lists 25 controller handlers, the static client, generated local docs, and the WebSocket event. The “standard” column checks `docs/api-standard.md`.
+The HTTP contract, input examples and failure schemas are available in [openapi.json](openapi.json) and at /docs in development.
 
-| Method and path | Access | Success | Standard check | Finding |
-|---|---|---|---|---|
-| GET `/health` | Public; throttle skipped | 200 status object | System probe | Excluded from Swagger. |
-| GET `/` | Bearer | 200 plain string | Not a resource representation | Sample endpoint; out-of-contract. |
-| GET `/slow` | Bearer | 200 plain string; timeout 408 | Utility, not a resource | 408 missing from standard's status table. |
-| POST `/auth/register` | Public; 5/min | 201 user and tokens | Create; object | Missing `Location`. |
-| POST `/auth/login` | Public; 5/min | 200 tokens | Auth protocol action | Verb path is a deliberate standard exception. |
-| POST `/auth/refresh` | Public; 5/min | 200 rotated tokens | Auth protocol action | Verb path is a deliberate standard exception. |
-| GET `/auth/me` | Bearer | 200 safe user | Single object | Conforms. |
-| GET `/restaurants` | Public; 500/min | 200 array | Collection array | Conforms. |
-| GET `/dishes` | Bearer | 200 array/projection | Collection array; `fields` projection | Conforms. |
-| GET `/dishes/:id` | Bearer | 200 dish | Single object | Conforms. |
-| POST `/dishes` | Restaurant | 201 dish + `Location` | Create | Conforms. |
-| PATCH `/dishes/:id` | Restaurant; owner checked | 200 dish | Partial update | Conforms. |
-| GET `/orders` | Customer, staff | 200 page | Filtered page envelope | Owner-scoped; `area` values are not checked against the four supported delivery areas. |
-| GET `/orders/by-area` | Customer, staff | 200 page | Collection filter | Redundant filter path; its pipe accepts only Bole although the contract defines four areas. |
-| POST `/orders` | Customer | 201 order + `Location` | Create | Enqueue failure is 503; status absent from standard table. |
-| GET `/restaurants/:id/orders` | Customer, staff | 200 page | Parent-scoped collection | Conforms; customer rows remain owner-scoped. |
-| PATCH `/orders/:id` | Customer, courier, staff; policy checked | 200 order | Partial update | 409 for invalid state; conforms. |
-| GET `/orders/:id` | Customer, staff; owner policy | 200 order | Single object; hidden access 404 | Conforms. |
-| DELETE `/orders/:id` | Staff | 204 empty | Idempotent delete | Repeated delete is 204; conforms. |
-| POST `/restaurants/:id/image` | Restaurant; owner checked | 201 image metadata | Create child resource | Missing `Location`. |
-| POST `/dishes/:id/image` | Restaurant; owner checked | 201 image metadata | Create child resource | Missing `Location`. |
-| POST `/support-messages` | Public | 201 ID, pending result | Create | Missing `Location`; Redis/queue required. |
-| GET `/support-messages/:id` | Public | 200 status and triage | Single object | No owner authorization; flagged invariant above. |
-| GET `/block/blocking` | Public | 200 elapsed-time object | Diagnostic utility | Excluded from Swagger; not a resource. |
-| GET `/block/worker` | Public | 200 elapsed-time object | Diagnostic utility | Excluded from Swagger; not a resource. |
-| GET `/live.html` | Public static file | 200 HTML client | Demo UI, outside API contract | Served from `starter/public`. |
-| GET `/docs`, `/docs-json` | Public; dev/test only | Swagger UI and OpenAPI JSON | Documentation surface | Disabled in production. |
-| WS `/orders` — `watchOrder` | JWT in handshake; order policy | Ack or `Order not found` | Socket event, outside HTTP standard | Authenticated sockets join account rooms. |
+| Method and path | Access | Success |
+|---|---|---|
+| GET `/api/v1/health` | Public | 200 |
+| GET `/api/v1` | Bearer and route policy | 200 |
+| GET `/api/v1/slow` | Bearer and route policy | 200 |
+| GET `/api/v1/block/blocking` | Public | 200 |
+| GET `/api/v1/block/worker` | Public | 200 |
+| POST `/api/v1/auth/register` | Public | 201 |
+| POST `/api/v1/auth/login` | Public | 200 |
+| POST `/api/v1/auth/refresh` | Public | 200 |
+| GET `/api/v1/auth/me` | Bearer and route policy | 200 |
+| POST `/api/v1/auth/logout` | Bearer and route policy | 204 |
+| GET `/api/v1/restaurants` | Public | 200 |
+| GET `/api/v1/dishes` | Bearer and route policy | 200 |
+| POST `/api/v1/dishes` | Bearer and route policy | 201 |
+| GET `/api/v1/dishes/{id}` | Bearer and route policy | 200 |
+| PATCH `/api/v1/dishes/{id}` | Bearer and route policy | 200 |
+| GET `/api/v1/restaurants/{id}/dishes` | Public | 200 |
+| GET `/api/v1/orders` | Bearer and route policy | 200 |
+| POST `/api/v1/orders` | Bearer and route policy | 201 |
+| GET `/api/v1/orders/by-area` | Bearer and route policy | 200 |
+| GET `/api/v1/restaurants/{id}/orders` | Bearer and route policy | 200 |
+| PATCH `/api/v1/orders/{id}` | Bearer and route policy | 200 |
+| GET `/api/v1/orders/{id}` | Bearer and route policy | 200 |
+| DELETE `/api/v1/orders/{id}` | Bearer and route policy | 204 |
+| POST `/api/v1/restaurants/{id}/image` | Bearer and route policy | 201 |
+| POST `/api/v1/dishes/{id}/image` | Bearer and route policy | 201 |
+| POST `/api/v1/support-messages` | Public | 201 |
+| GET `/api/v1/support-messages/{id}` | Public | 200 |
+
+The Socket.IO /orders namespace uses a JWT handshake and the watchOrder policy. The local static clients and /docs are outside the versioned HTTP API.
 
 ## 4. Layers and modules
 
@@ -174,8 +175,3 @@ flowchart TD
 | 05 — Offline AI default | Use a local fake unless an AI provider token is configured. | Local runs need no external call; classification quality is illustrative. |
 
 ## 7. Divergences and planned resolution
-
-Remaining exclusions and their reasons are recorded in [GAPS.md](GAPS.md).
-
-- Replace the legacy action paths and remove public diagnostics before production.
-- Add authenticated ownership to support messages before storing private support data.

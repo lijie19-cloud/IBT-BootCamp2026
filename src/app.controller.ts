@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ApiExcludeEndpoint, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AppService } from './app.service.js';
 import { Public } from './auth/public.decorator.js';
 
@@ -12,13 +12,13 @@ export class AppController {
   @Get('health')
   @Public()
   @SkipThrottle()
-  @ApiExcludeEndpoint()
+  @ApiOperation({ summary: 'Check API health' })
   health(): { status: 'ok' } {
     return { status: 'ok' };
   }
 
   @Get()
-  @ApiExcludeEndpoint()
+  @ApiOperation({ summary: 'Return the sample greeting' })
   getHello(): string {
     return this.appService.getHello();
   }

@@ -1,13 +1,14 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../auth/public.decorator.js';
 import { Worker } from 'node:worker_threads';
 
 @Controller('block')
-@ApiExcludeController()
+@ApiTags('system')
 @Public()
 export class BlockController {
   @Get('blocking')
+  @ApiOperation({ summary: 'Run a blocking local diagnostic' })
   blocking(@Query('ms') value?: string): { elapsedMs: number } {
     const duration = parseDuration(value);
     const start = performance.now();
@@ -18,6 +19,7 @@ export class BlockController {
   }
 
   @Get('worker')
+  @ApiOperation({ summary: 'Run a worker-thread local diagnostic' })
   runInWorker(@Query('ms') value?: string): Promise<{ elapsedMs: number }> {
     const duration = parseDuration(value);
     return new Promise((resolve, reject) => {

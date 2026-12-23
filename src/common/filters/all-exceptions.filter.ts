@@ -54,7 +54,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (translated.statusCode >= 500) {
       this.logger?.error({
         requestId,
-        error: exception instanceof Error ? exception.stack : String(exception),
+        errorName: exception instanceof Error ? exception.name : 'UnknownError',
       }, 'Unhandled request error');
     }
 

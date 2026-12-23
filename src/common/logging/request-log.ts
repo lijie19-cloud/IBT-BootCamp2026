@@ -12,7 +12,7 @@ export function logRejectedRequest(
 ): void {
   logger.warn({
     method: request.method,
-    path: request.originalUrl || request.url,
+    path: (request.route?.path as string | undefined) ?? '[unmatched]',
     handler: `${context.getClass().name}.${context.getHandler().name}`,
     outcome: `error:${statusCode}`,
     durationMs: Date.now() - (request.requestStartedAt ?? Date.now()),

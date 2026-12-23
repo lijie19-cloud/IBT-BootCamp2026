@@ -1,10 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { appConfig } from '../config/configuration.js';
+import { enrichOpenApi } from './openapi-details.js';
 
-export function configureSwagger(app: INestApplication, mode: string = appConfig.nodeEnv): void {
-  if (mode === 'production') return;
-
+export function createApiDocument(app: INestApplication) {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Addis Eats API')
     .setDescription(
@@ -16,8 +15,12 @@ export function configureSwagger(app: INestApplication, mode: string = appConfig
     .addTag('orders', 'Order search, creation, status updates, and deletion.')
     .addTag('system', 'Health and timing utilities.')
     .addBearerAuth()
-    .addSecurityRequirements('bearer')
     .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  return enrichOpenApi(SwaggerModule.createDocument(app, swaggerConfig));
+}
+
+export function configureSwagger(app: INestApplication, mode: string = appConfig.nodeEnv): void {
+  if (mode === 'production') return;
+  const document = createApiDocument(app);
   SwaggerModule.setup('docs', app, document);
 }

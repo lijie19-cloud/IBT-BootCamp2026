@@ -77,7 +77,30 @@ Swagger UI is at `http://localhost:3000/docs` in local development. `openapi.jso
 - Jobs are persisted before an order request succeeds; Redis is therefore required for order creation.
 - Local fixture accounts are not created in production. Production startup requires distinct token secrets of at least 32 characters.
 
-See [GAPS.md](GAPS.md) for five current limitations and their reasons. The API's route and authorization conventions are in [docs/api-standard.md](docs/api-standard.md).
+See [GAPS.md](GAPS.md) for current limitations and their reasons. The API's route and authorization conventions are in [docs/api-standard.md](docs/api-standard.md).
+
+## API contract and demonstration
+
+Open `/docs` for request examples, authentication and failure responses.
+The checked-in `openapi.json` can be imported into Postman. The generated
+`addis-eats.openapi.postman_collection.json` uses `baseUrl` and
+`accessToken` collection variables. For file uploads, select a local PNG or
+JPEG in Postman. Keep tokens in a local environment.
+
+After changing controllers or DTOs, rebuild and regenerate the contract.
+
+```powershell
+npm run build
+node scripts/export-openapi.mjs
+node scripts/import-openapi.mjs
+node scripts/check-contract.mjs
+```
+
+The exporter needs Redis available. Review and commit the generated files.
+Follow [demo.md](demo.md) for the eight-step demonstration. It records one
+request ID across the order and its notification job. See
+[the observer protocol](starter/readme-observer.md) for the independent
+README test.
 
 ## Day 73 verification
 

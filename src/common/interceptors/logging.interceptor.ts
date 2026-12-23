@@ -8,7 +8,6 @@ import { PinoLogger } from 'nestjs-pino';
 import type { Response } from 'express';
 import { catchError, tap, throwError } from 'rxjs';
 import type { TimedRequest } from '../logging/request-log.js';
-import { redactPhoneFields } from '../logging/redact-phone-fields.js';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
@@ -26,9 +25,7 @@ export class LoggingInterceptor implements NestInterceptor {
       this.logger.info(
         {
           method: request.method,
-          path: request.originalUrl || request.url,
-          headers: redactPhoneFields(request.headers),
-          body: redactPhoneFields(request.body),
+          path: (request.route?.path as string | undefined) ?? '[unmatched]',
           handler,
           outcome,
           durationMs: Date.now() - startedAt,

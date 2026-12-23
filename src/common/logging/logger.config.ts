@@ -9,7 +9,7 @@ export const loggerModule = LoggerModule.forRoot({
     level: appConfig.logLevel,
     genReqId: (request, response) => {
       const suppliedId = request.headers['x-request-id'];
-      const requestId = typeof suppliedId === 'string' && suppliedId.trim()
+      const requestId = typeof suppliedId === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(suppliedId)
         ? suppliedId
         : randomUUID();
       request.headers['x-request-id'] = requestId;
@@ -17,6 +17,12 @@ export const loggerModule = LoggerModule.forRoot({
       return requestId;
     },
     customAttributeKeys: { reqId: 'requestId' },
+    quietReqLogger: true,
+    quietResLogger: true,
+    serializers: {
+      req: (request: { id?: string }) => ({ id: request.id }),
+      res: (response: { statusCode?: number }) => ({ statusCode: response.statusCode }),
+    },
     autoLogging: false,
     redact: {
       paths: [
