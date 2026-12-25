@@ -24,6 +24,8 @@ export class RedisConnection implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    if (this.client.status !== 'end') await this.client.quit();
+    // QUIT can remain queued indefinitely while ioredis is reconnecting.
+    if (this.client.status === 'ready') await this.client.quit();
+    else this.client.disconnect();
   }
 }

@@ -1,0 +1,12 @@
+{
+  "name": "Local",
+  "values": [
+    { "key": "base_url", "value": "http://localhost:3000", "enabled": true },
+    { "key": "api_mode", "value": "local", "enabled": true },
+    { "key": "customer_email", "value": "", "enabled": true },
+    { "key": "customer_password", "value": "", "enabled": true },
+    { "key": "staff_email", "value": "", "enabled": true },
+    { "key": "staff_password", "value": "", "enabled": true }
+  ],
+  "_postman_variable_scope": "environment"
+}

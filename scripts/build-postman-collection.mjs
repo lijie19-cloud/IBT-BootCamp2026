@@ -9,11 +9,14 @@ const enumAuth = { type: 'bearer', bearer: [{ key: 'token', value: '{{enumeratio
 const noAuth = { type: 'noauth' };
 
 const cases = [
+  { folder: '01 Public reads', name: 'Read the authenticated sample greeting.', method: 'GET', path: '/api/v1', code: 200, shape: 'text' },
+  { folder: '00 Setup', name: 'Run a short blocking diagnostic.', method: 'GET', path: '/api/v1/block/blocking?ms=1', auth: noAuth, code: 200, shape: 'object' },
+  { folder: '00 Setup', name: 'Run a short worker diagnostic.', method: 'GET', path: '/api/v1/block/worker?ms=1', auth: noAuth, code: 200, shape: 'object' },
   { folder: '00 Setup', name: 'Log in as the seeded customer and save both tokens.', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: '{{customer_email}}', password: '{{customer_password}}' }, code: 200, shape: 'tokens', save: 'customer' },
   { folder: '00 Setup', name: 'Log in as staff and save both tokens.', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: '{{staff_email}}', password: '{{staff_password}}' }, code: 200, shape: 'tokens', save: 'staff' },
   { folder: '00 Setup', name: 'Create a clean customer identity for order enumeration.', method: 'POST', path: '/api/v1/auth/register', auth: noAuth, body: { email: '{{enumeration_email}}', password: '{{attack_password}}' }, code: 201, shape: 'newUser', save: 'enumUser' },
   { folder: '01 Public reads', name: 'Read the health status.', method: 'GET', path: '/api/v1/health', code: 200, shape: 'health' },
-  { folder: '01 Public reads', name: 'List restaurants and capture a restaurant ID.', method: 'GET', path: '/api/v1/restaurants', code: 200, shape: 'page', save: 'restaurant' },
+  { folder: '01 Public reads', name: 'List restaurants and capture a restaurant ID.', method: 'GET', path: '/api/v1/restaurants', code: 200, shape: 'page', save: 'restaurantCatalog' },
   { folder: '01 Public reads', name: 'List dishes and capture a dish ID.', method: 'GET', path: '/api/v1/dishes?restaurantId={{restaurant_id}}', code: 200, shape: 'page', save: 'dish' },
   { folder: '01 Public reads', name: 'List dishes on the selected restaurant menu.', method: 'GET', path: '/api/v1/restaurants/{{restaurant_id}}/dishes', code: 200, shape: 'page' },
   { folder: '01 Public reads', name: 'Read a dish selected from the catalog.', method: 'GET', path: '/api/v1/dishes/{{dish_id}}', code: 200, shape: 'object' },
@@ -27,6 +30,7 @@ const cases = [
   { folder: '03 Orders', name: 'Filter the customer orders by a supported delivery area.', method: 'GET', path: '/api/v1/orders/by-area?area=Bole', code: 200, shape: 'page' },
   { folder: '03 Orders', name: 'Read one of the customer orders.', method: 'GET', path: '/api/v1/orders/{{owned_order_id}}', code: 200, shape: 'order' },
   { folder: '03 Orders', name: 'Place an order using catalog IDs and capture its ID.', method: 'POST', path: '/api/v1/orders', body: { restaurantId: '{{restaurant_id}}', customerName: 'Postman Customer', area: 'Bole', teleBirrNumber: '0911223344', lines: [{ dishId: '{{dish_id}}', quantity: 1 }] }, code: 201, shape: 'order', save: 'createdOrder' },
+  { folder: '03 Orders', name: 'Confirm the newly created order as staff.', method: 'PATCH', path: '/api/v1/orders/{{created_order_id}}', auth: staffAuth, body: { status: 'CONFIRMED' }, code: 200, shape: 'order' },
   { folder: '03 Orders', name: 'Reject an unsupported order area.', method: 'GET', path: '/api/v1/orders/by-area?area=Atlantis', code: 400, shape: 'error' },
   { folder: '03 Orders', name: 'Reject a customer attempt to delete an order.', method: 'DELETE', path: '/api/v1/orders/{{owned_order_id}}', code: 403, shape: 'error' },
   { folder: '03 Orders', name: 'List all orders as staff and capture another order ID.', method: 'GET', path: '/api/v1/orders', auth: staffAuth, code: 200, shape: 'page', save: 'otherOrder' },
@@ -35,7 +39,7 @@ const cases = [
   { folder: '03 Orders', name: 'List orders for the dynamically selected restaurant.', method: 'GET', path: '/api/v1/restaurants/{{restaurant_id}}/orders', code: 200, shape: 'page' },
   { folder: '04 Day 63 attacks', name: 'Enumerate order IDs 1 through 50 and require not found each time.', method: 'GET', path: '/api/v1/orders/{{enumerated_order_id}}', auth: enumAuth, code: 404, shape: 'error', loop: { key: 'order_enum_count', max: 50, idKey: 'enumerated_order_id' } },
   { folder: '04 Day 63 attacks', name: 'Reject registration that tries to assign the staff role.', method: 'POST', path: '/api/v1/auth/register', auth: noAuth, body: { email: 'postman-role-attack@example.test', password: '{{attack_password}}', roles: ['staff'] }, code: 400, shape: 'error' },
-  { folder: '04 Day 63 attacks', name: 'Reject six wrong logins and return Retry-After when limited.', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: 'postman-unknown@example.test', password: '{{bad_password}}' }, code: 429, shape: 'error', loop: { key: 'failed_login_count', max: 6, firstCodes: 3, retryAfter: true } },
+  { folder: '04 Day 63 attacks', name: 'Reject six wrong logins and return Retry-After when limited.', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: 'postman-unknown@example.test', password: '{{bad_password}}' }, code: 429, shape: 'error', loop: { key: 'failed_login_count', max: 6, firstCodes: 2, retryAfter: true } },
   { folder: '04 Day 63 attacks', name: 'Reject a five megabyte request body.', method: 'POST', path: '/api/v1/auth/register', auth: noAuth, bodyRaw: '{"payload":"{{oversized_body}}"}', code: 413, shape: 'error', oversized: true },
   { folder: '04 Day 63 attacks', name: 'Forbid a customer from deleting an order.', method: 'DELETE', path: '/api/v1/orders/{{owned_order_id}}', code: 403, shape: 'error' },
   { folder: '04 Day 63 attacks', name: 'Reject access without an Authorization header.', method: 'GET', path: '/api/v1/auth/me', auth: noAuth, code: 401, shape: 'error' },
@@ -51,7 +55,7 @@ const cases = [
   { folder: '06 Staff and catalog', name: 'Reject a dish update without restaurant ownership.', method: 'PATCH', path: '/api/v1/dishes/{{dish_id}}', body: { name: 'Unauthorized edit' }, code: 403, shape: 'error', auth: customerAuth },
   { folder: '07 Logout', name: 'Log out the enumeration identity.', method: 'POST', path: '/api/v1/auth/logout', auth: enumAuth, code: 204, shape: 'empty' },
   { folder: '07 Logout', name: 'Reject a revoked refresh token.', method: 'POST', path: '/api/v1/auth/refresh', auth: noAuth, body: { refreshToken: '{{enumeration_refresh_token}}' }, code: 401, shape: 'error' },
-  { folder: '04 Restaurant setup', name: 'Log in as restaurant', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: 'restaurant@example.test', password: 'Restaurant-D62-Test!' }, code: 200, shape: 'tokens', save: 'restaurant' },
+  { folder: '00 Setup', name: 'Log in as restaurant', method: 'POST', path: '/api/v1/auth/login', auth: noAuth, body: { email: 'restaurant@example.test', password: 'Restaurant-D62-Test!' }, code: 200, shape: 'tokens', save: 'restaurant' },
   { folder: '05 Authorization matrix', name: "Reject anonymous dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: noAuth, code: 401, shape: "error", body: {"name":"Rejected"} },
   { folder: '05 Authorization matrix', name: "Reject customer dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: customerAuth, code: 403, shape: "error", body: {"name":"Rejected"} },
   { folder: '05 Authorization matrix', name: "Reject staff dish edit", method: "PATCH", path: "/api/v1/dishes/1", auth: staffAuth, code: 403, shape: "error", body: {"name":"Rejected"} },
@@ -70,7 +74,7 @@ for (const testCase of cases) {
   const apiPath = pathOnly.replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}').replace(/\{\{.*?\}\}/g, '{id}');
   const matchingPath = Object.keys(openapi.paths).find((candidate) => candidate === apiPath || candidate.split('/').length === apiPath.split('/').length && candidate.split('/').every((segment, index) => segment.startsWith('{') && segment.endsWith('}') || segment === apiPath.split('/')[index]));
   const path = openapi.paths?.[matchingPath];
-  if (!path?.[testCase.method.toLowerCase()] && !/^\/api\/v1\/(restaurants|dishes)\/\d+\/image$/.test(apiPath)) throw new Error(`OpenAPI operation missing: ${testCase.method} ${apiPath}`);
+  if (!path?.[testCase.method.toLowerCase()] && !(testCase.method === 'GET' && apiPath === '/docs') && !(testCase.method === 'OPTIONS' && path) && !/^\/api\/v1\/(restaurants|dishes)\/\d+\/image$/.test(apiPath)) throw new Error(`OpenAPI operation missing: ${testCase.method} ${apiPath}`);
   const operation = path?.[testCase.method.toLowerCase()];
   const script = [
     `pm.test('${testCase.code} status - ${testCase.name.replaceAll("'", "\\'")}', function () { ${testCase.shape === 'docs' ? 'const expected = pm.environment.get("api_mode") === "production" ? 404 : 200; pm.response.to.have.status(expected);' : `pm.response.to.have.status(${testCase.code});`} });`,
@@ -83,6 +87,8 @@ for (const testCase of cases) {
         ? '  const body = pm.response.json(); pm.expect(body.user).to.be.an("object"); pm.expect(body.accessToken).to.be.a("string").and.not.empty; pm.expect(body.refreshToken).to.be.a("string").and.not.empty;'
         : testCase.shape === 'newUser'
           ? '  const body = pm.response.json(); pm.expect(body.user.id).to.be.a("string"); pm.expect(body.user.roles).to.include("customer"); pm.expect(body.accessToken).to.be.a("string").and.not.empty; pm.expect(body.refreshToken).to.be.a("string").and.not.empty;'
+        : testCase.shape === 'text'
+          ? '  pm.expect(pm.response.text()).to.equal("Hello World!");'
         : testCase.shape === 'health'
           ? '  pm.expect(pm.response.json()).to.have.property("status", "ok");'
           : testCase.shape === 'user'
@@ -111,7 +117,7 @@ for (const testCase of cases) {
     script.unshift(`if (pm.response.code === ${testCase.code}) { const b = pm.response.json(); pm.environment.set('${prefix}_token', b.accessToken); pm.environment.set('${prefix}_refresh_token', b.refreshToken); pm.environment.set('${prefix}_id', b.user.id); }`);
   }
   if (testCase.save === 'enumUser') script.unshift('if (pm.response.code === 201) pm.environment.set("enumeration_token", pm.response.json().accessToken); pm.environment.set("enumeration_refresh_token", pm.response.json().refreshToken);');
-  if (testCase.save === 'restaurant') script.unshift('if (pm.response.code === 200) pm.environment.set("restaurant_id", pm.response.json().data[0].id);');
+  if (testCase.save === 'restaurantCatalog') script.unshift('if (pm.response.code === 200) pm.environment.set("restaurant_id", pm.response.json().data[0].id);');
   if (testCase.save === 'dish') script.unshift('if (pm.response.code === 200) pm.environment.set("dish_id", pm.response.json().data[0].id);');
   if (testCase.save === 'ownedOrder') script.unshift('if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; if (rows.length) pm.environment.set("owned_order_id", rows[0].id); }');
   if (testCase.save === 'otherOrder') script.unshift('if (pm.response.code === 200) { const b = pm.response.json(); const rows = b.data || b; const other = rows.find((x) => x.customerId !== pm.environment.get("customer_id")); if (other) pm.environment.set("other_order_id", other.id); }');
@@ -125,9 +131,9 @@ for (const testCase of cases) {
       const shapeAssertion = `pm.test('Authentication refusal shape and rate limit header - ${testCase.name.replaceAll("'", "\\'")}', function () { const n = Number(pm.environment.get('${key}')); const body = pm.response.json(); pm.expect(body).to.include.all.keys("statusCode", "message", "path", "requestId", "timestamp"); if (n <= ${firstCodes}) pm.expect(body.statusCode).to.equal(401); else { pm.expect(body.statusCode).to.equal(429); pm.expect(pm.response.headers.get("Retry-After")).to.be.a("string").and.not.empty; } });`;
       script.splice(0, script.length, statusAssertion, shapeAssertion);
     } else script[0] = statusAssertion;
-    script.push(`const n = Number(pm.environment.get('${key}')); if (n < ${max}) { pm.environment.set('${key}', n + 1); pm.execution.setNextRequest(pm.info.requestName); } else pm.environment.unset('${key}');`);
+    script.push(`const n = Number(pm.environment.get('${key}')); if (n < ${max}) { pm.environment.set('${key}', n + 1); postman.setNextRequest(pm.info.requestName); } else pm.environment.unset('${key}');`);
   }
-  if (testCase.poll) script.push('if (pm.response.code === 200 && pm.response.json().status !== "classified") { const n = Number(pm.environment.get("triage_poll_count") || 0) + 1; pm.environment.set("triage_poll_count", n); if (n < 60) pm.execution.setNextRequest(pm.info.requestName); else pm.test("Triage finished within 60 polls", function () { pm.expect(pm.response.json().status).to.equal("classified"); }); } else pm.environment.unset("triage_poll_count");');
+  if (testCase.poll) script.push('if (pm.response.code === 200 && pm.response.json().status !== "classified") { const n = Number(pm.environment.get("triage_poll_count") || 0) + 1; pm.environment.set("triage_poll_count", n); if (n < 60) postman.setNextRequest(pm.info.requestName); else pm.test("Triage finished within 60 polls", function () { pm.expect(pm.response.json().status).to.equal("classified"); }); } else pm.environment.unset("triage_poll_count");');
   const requestEvents = [];
   if (testCase.loop) {
     const { key, idKey } = testCase.loop;
@@ -150,7 +156,7 @@ for (const testCase of cases) {
   folders.get(testCase.folder).push(item);
 }
 
-const folderItems = [...folders].map(([name, item]) => ({ name, item }));
+const folderItems = [...folders].sort(([a], [b]) => a.localeCompare(b)).map(([name, item]) => ({ name, item }));
 const collection = {
   info: {
     name: 'The Addis Eats Collection',

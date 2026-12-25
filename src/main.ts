@@ -14,11 +14,10 @@ async function bootstrap(): Promise<void> {
   try {
     await checkRedisReadiness(appConfig.redisUrl);
   } catch (error) {
+    if (appConfig.isProduction) throw error;
     process.stderr.write(
-      `${error instanceof Error ? error.message : 'Redis startup check failed.'}\n`,
-      () => process.exit(1),
+      `${error instanceof Error ? error.message : 'Redis startup check failed.'} Continuing without Redis in development.\n`,
     );
-    return;
   }
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
